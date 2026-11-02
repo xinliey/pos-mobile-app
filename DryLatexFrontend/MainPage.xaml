@@ -100,8 +100,8 @@ Placeholder="Enter Price"
             </HorizontalStackLayout>
             <!-- Component Selection -->
             <HorizontalStackLayout Spacing="20" VerticalOptions="Center">
-                <Label 
- Text="รูปแบบยาง"
+                <Label
+ Text="รูปแบบบิล"
  FontSize="25"
  VerticalOptions="Center"/>
             <Picker 

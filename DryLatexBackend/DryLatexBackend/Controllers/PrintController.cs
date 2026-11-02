@@ -10,7 +10,7 @@ using static System.Net.Mime.MediaTypeNames;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 using Org.BouncyCastle.Asn1.Ocsp;
 using System.Xml.Linq;
-using System.Net.Sockets;
+using System.Globalization;
 
 namespace DryLatexBackend.Controllers
 {
@@ -130,7 +130,7 @@ namespace DryLatexBackend.Controllers
                 }
                 else
                 {
-                    return NotFound("Bill not found");
+                    throw new AppException(Errors.BillNotFound, detail: $"bill id {id}");
                 }
             }
             
@@ -138,6 +138,7 @@ namespace DryLatexBackend.Controllers
         [HttpPost("EditData")]
         public IActionResult EditData([FromBody] PrintRequest request)
         {
+            ValidateRequest(request);
             calculatemoney(request.TotalWeight, request.Bucket, request.Deduct, request.Price,request.Divide);
             UpdateDB(request.Id,request.Name,request.Price, request.Bucket, request.Deduct,request.TotalWeight,request.Divide,request.Type);
             string totalCostAfterUpdate = total.ToString();
@@ -147,6 +148,7 @@ namespace DryLatexBackend.Controllers
         [HttpPost("EditDataAndPrint")]
         public async Task<IActionResult> EditDataAndPrint([FromBody] PrintRequest request)
         {
+            ValidateRequest(request);
             calculatemoney(request.TotalWeight, request.Bucket, request.Deduct, request.Price,request.Divide);
             UpdateDB(request.Id, request.Name, request.Price, request.Bucket, request.Deduct, request.TotalWeight,request.Divide,request.Type);
             string totalCostAfterUpdate = total.ToString();
@@ -154,10 +156,11 @@ namespace DryLatexBackend.Controllers
             {
                 await Printing(request);
             }
-            catch (PrinterException ex)
+            catch (AppException ex)
             {
                 // the edit is already saved, only the print failed
-                return StatusCode(503, $"บันทึกแล้ว แต่ปริ้นไม่สำเร็จ\n{ex.Message}");
+                ex.Note = "บันทึกการแก้ไขแล้ว แก้ปัญหาเครื่องปริ้นแล้วกด 'บันทึกและปริ้น' อีกครั้งเพื่อปริ้นใหม่";
+                throw;
             }
 
             return Ok(total);
@@ -179,8 +182,6 @@ namespace DryLatexBackend.Controllers
 " FROM latexapp.drylatexsum"+
 " WHERE CreatedAt >= CURDATE()"+
 " AND CreatedAt < CURDATE() + INTERVAL 1 DAY;";
-              string drylatex = "ขึ้ยาง";
-            string sheetlatex = "ยางแผ่น";
             using (var conn = new MySqlConnection(connString))
             using (var cmd = new MySqlCommand(sumdry, conn))
             {
@@ -224,17 +225,28 @@ namespace DryLatexBackend.Controllers
         [HttpPost]
         public async Task<IActionResult> Print([FromBody] PrintRequest request)
         {
+            ValidateRequest(request);
             calculatemoney(request.TotalWeight, request.Bucket, request.Deduct, request.Price,request.Divide);
             try
             {
                 await Printing(request);
             }
-            catch (PrinterException ex)
+            catch (AppException ex)
             {
                 // nothing saved yet, so the phone can safely try again
-                return StatusCode(503, $"ปริ้นไม่สำเร็จ ยังไม่ได้บันทึกบิล\n{ex.Message}");
+                ex.Note = "บิลนี้ยังไม่ถูกบันทึก แก้ปัญหาแล้วกดปริ้นใหม่ได้เลย";
+                throw;
             }
-        SaveNewToDB(request.Name, request.Price, request.Bucket, request.Deduct,request.TotalWeight,request.Divide, request.Type); //the rest already exists in entire class 
+            try
+            {
+                SaveNewToDB(request.Name, request.Price, request.Bucket, request.Deduct,request.TotalWeight,request.Divide, request.Type); //the rest already exists in entire class
+            }
+            catch (MySqlException ex)
+            {
+                // the receipt is already printed, so the user must NOT press print again
+                throw new AppException(Errors.PrintedButNotSaved, ex,
+                    $"name={request.Name} weight={request.TotalWeight} bucket={request.Bucket} deduct={request.Deduct} price={request.Price} divide={request.Divide} type={request.Type}");
+            }
 
 
             return Ok(request.Type);
@@ -417,14 +429,15 @@ namespace DryLatexBackend.Controllers
             decimal deduct = 0;
             decimal price = 0;
         
-            decimal.TryParse(W, out weight);
-            decimal.TryParse(b, out bucket);
-            decimal.TryParse(d, out deduct);
-            decimal.TryParse(p, out price);
-          
+            // values were already checked and cleaned by ValidateRequest
+            decimal.TryParse(W, NumberStyles.Number, CultureInfo.InvariantCulture, out weight);
+            decimal.TryParse(b, NumberStyles.Number, CultureInfo.InvariantCulture, out bucket);
+            decimal.TryParse(d, NumberStyles.Number, CultureInfo.InvariantCulture, out deduct);
+            decimal.TryParse(p, NumberStyles.Number, CultureInfo.InvariantCulture, out price);
+
 
             netWeight = weight - (bucket + deduct);
-            total = netWeight * price;
+            total = decimal.Round(netWeight * price, 2, MidpointRounding.AwayFromZero); // to the satang, no more 559.650
             decimal bossRatio = 1m;
             decimal employeeRatio = 0m;
 
@@ -497,8 +510,58 @@ namespace DryLatexBackend.Controllers
                 cmd.Parameters.AddWithValue("@issheet", isSheet);
 
                 conn.Open();
-                cmd.ExecuteNonQuery();
+                if (cmd.ExecuteNonQuery() == 0)
+                {
+                    // deleted from another phone while this one was editing it
+                    throw new AppException(Errors.BillNotFound, detail: $"bill id {id}");
+                }
             }
+        }
+
+        // Checks the bill before anything is printed or saved. Throws INP-xx, which the phone shows as-is.
+        // Also cleans the numbers (" 12.50 " -> "12.50") so the database and receipt get the same value.
+        private static void ValidateRequest(PrintRequest request)
+        {
+            decimal weight = ParseNumber(request.TotalWeight, Errors.InvalidWeight, allowEmpty: false);
+            decimal bucket = ParseNumber(request.Bucket, Errors.InvalidBucket, allowEmpty: true);
+            decimal deduct = ParseNumber(request.Deduct, Errors.InvalidDeduct, allowEmpty: false);
+            decimal price = ParseNumber(request.Price, Errors.InvalidPrice, allowEmpty: false);
+
+            if (weight <= 0)
+                throw new AppException(Errors.InvalidWeight, detail: $"weight={request.TotalWeight}");
+            if (price <= 0)
+                throw new AppException(Errors.InvalidPrice, detail: $"price={request.Price}");
+            if (weight - bucket - deduct <= 0)
+                throw new AppException(Errors.NetWeightTooLow, detail: $"weight={weight} bucket={bucket} deduct={deduct}");
+
+            if (string.IsNullOrWhiteSpace(request.Divide))
+                request.Divide = "ไม่แบ่ง";
+            if (request.Divide != "ไม่แบ่ง" && request.Divide != "6/4" && request.Divide != "5/5")
+                throw new AppException(Errors.InvalidDivide, detail: $"divide={request.Divide}");
+
+            if (string.IsNullOrWhiteSpace(request.Name))
+                request.Name = "ลูกค้า";
+
+            request.TotalWeight = weight.ToString(CultureInfo.InvariantCulture);
+            request.Bucket = bucket.ToString(CultureInfo.InvariantCulture);
+            request.Deduct = deduct.ToString(CultureInfo.InvariantCulture);
+            request.Price = price.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private static decimal ParseNumber(string? text, ErrorInfo error, bool allowEmpty)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                if (allowEmpty)
+                    return 0;
+                throw new AppException(error, detail: "empty");
+            }
+
+            // digits and one "." only: "12,5" is rejected instead of being read as 125
+            if (!decimal.TryParse(text.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal value) || value < 0)
+                throw new AppException(error, detail: $"value='{text}'");
+
+            return value;
         }
     }
 }

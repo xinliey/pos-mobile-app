@@ -1,4 +1,5 @@
 using DryLatexBackend;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,12 +11,28 @@ builder.WebHost.UseUrls("http://0.0.0.0:5205");
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("LatexDb")))
 {
-    throw new InvalidOperationException(
-        "Missing ConnectionStrings:LatexDb. Create appsettings.Local.json next to appsettings.json " +
-        "(see appsettings.Local.example.json).");
+    ErrorLog.Write(Errors.ConfigMissing.Code, "startup", Errors.ConfigMissing.Message, null);
+    throw new InvalidOperationException($"{Errors.ConfigMissing.Code} {Errors.ConfigMissing.Message}");
 }
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+    {
+        // empty fields are checked by our own INP-xx rules instead of the framework's English "field is required"
+        options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    })
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // body the server can't read at all (wrong JSON / wrong types) -> INP-07 in the same format as every other error
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            string fields = string.Join(", ", context.ModelState
+                .Where(entry => entry.Value?.Errors.Count > 0)
+                .Select(entry => entry.Key));
+            ErrorLog.Write(Errors.BadRequest.Code,
+                $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}", "invalid fields: " + fields, null);
+            return new ObjectResult(Errors.ToResponse(Errors.BadRequest, null)) { StatusCode = Errors.BadRequest.Status };
+        };
+    });
 
 // one shared printer connection manager for the whole server (printer accepts only one connection at a time)
 builder.Services.Configure<PrinterOptions>(builder.Configuration.GetSection("Printer"));
@@ -33,6 +50,9 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// first in the pipeline: every failure below becomes a coded error for the phone + a line in logs/
+app.UseMiddleware<ErrorMiddleware>();
 
 // Use CORS here (after Build)
 app.UseCors("AllowAll");

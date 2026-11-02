@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace DryLatexApp;
 
 public partial class EditList : ContentPage
@@ -20,29 +18,13 @@ public partial class EditList : ContentPage
         // async void: any exception that escapes here closes the app, so catch everything
         try
         {
-            HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-
-            var response = await client.GetAsync("http://192.168.1.181:5205/api/Print/GetBillList");
-
-            string json = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode)
-            {
-                await DisplayAlert("Error", $"โหลดรายการบิลไม่ได้\nStatus: {response.StatusCode}", "OK");
-                return;
-            }
-
-            bills = JsonSerializer.Deserialize<List<Bill>>(json, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
-
+            bills = await Api.GetAsync<List<Bill>>("api/Print/GetBillList");
             BillCollection.ItemsSource = bills;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // keep showing the last list we had
-            await DisplayAlert("Error", "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบ WiFi แล้วเปิดหน้านี้ใหม่", "OK");
+            await ErrorDialog.ShowAsync(this, ex);
         }
     }
     private async void BillCollection_SelectionChanged(object sender, SelectionChangedEventArgs e)

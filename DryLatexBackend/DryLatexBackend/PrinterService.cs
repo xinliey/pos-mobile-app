@@ -12,12 +12,8 @@ namespace DryLatexBackend
         public int ConnectAttempts { get; set; } = 4;
         public int RetryDelayMs { get; set; } = 1000;
         public int WriteTimeoutMs { get; set; } = 15000;
-        public int QueueTimeoutMs { get; set; } = 60000;
-    }
-
-    public class PrinterException : Exception
-    {
-        public PrinterException(string message, Exception? inner = null) : base(message, inner) { }
+        // kept well under the phone's 70s print timeout, so the phone never gives up while a print can still happen
+        public int QueueTimeoutMs { get; set; } = 20000;
     }
 
     // The thermal printer only accepts ONE tcp connection at a time.
@@ -42,7 +38,7 @@ namespace DryLatexBackend
             var o = _options.CurrentValue;
 
             if (!await _gate.WaitAsync(o.QueueTimeoutMs))
-                throw new PrinterException("เครื่องปริ้นกำลังพิมพ์งานอื่นอยู่ กรุณาลองใหม่อีกครั้ง");
+                throw new AppException(Errors.PrinterBusy, detail: $"waited {o.QueueTimeoutMs}ms for the previous job");
 
             try
             {
@@ -60,7 +56,7 @@ namespace DryLatexBackend
                 {
                     // not retried: part of the receipt may already be on paper
                     _logger.LogWarning(ex, "Printer {Host}:{Port} dropped while printing", o.Host, o.Port);
-                    throw new PrinterException("การเชื่อมต่อเครื่องปริ้นหลุดระหว่างพิมพ์ กรุณาตรวจสอบกระดาษแล้วลองใหม่", ex);
+                    throw new AppException(Errors.PrinterDropped, ex, $"printer {o.Host}:{o.Port}");
                 }
             }
             finally
@@ -122,8 +118,7 @@ namespace DryLatexBackend
                 }
             }
 
-            throw new PrinterException(
-                $"เชื่อมต่อเครื่องปริ้นไม่ได้ ({o.Host}:{o.Port}) กรุณาตรวจสอบว่าเครื่องปริ้นเปิดอยู่และต่อ WiFi เดียวกัน", last);
+            throw new AppException(Errors.PrinterOffline, last, $"printer {o.Host}:{o.Port}, {o.ConnectAttempts} attempts");
         }
     }
 }

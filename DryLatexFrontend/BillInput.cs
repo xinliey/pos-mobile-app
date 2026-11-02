@@ -1,0 +1,43 @@
+using System.Globalization;
+
+namespace DryLatexApp
+{
+    public record BillNumbers(string Weight, string Bucket, string Deduct, string Price);
+
+    // Same rules and INP-xx codes as the server (ValidateRequest in PrintController.cs).
+    // Checked here first so the user gets an answer instantly, even when the server can't be reached.
+    public static class BillInput
+    {
+        // returns null when everything is fine, and the cleaned numbers to send
+        public static AppError? Check(string? weightText, string? bucketText, string? deductText, string? priceText,
+            out BillNumbers numbers)
+        {
+            numbers = new BillNumbers("", "", "", "");
+
+            if (!TryRead(weightText, allowEmpty: false, out decimal weight) || weight <= 0)
+                return AppErrors.InvalidWeight;
+            if (!TryRead(bucketText, allowEmpty: true, out decimal bucket))
+                return AppErrors.InvalidBucket;
+            if (!TryRead(deductText, allowEmpty: false, out decimal deduct))
+                return AppErrors.InvalidDeduct;
+            if (!TryRead(priceText, allowEmpty: false, out decimal price) || price <= 0)
+                return AppErrors.InvalidPrice;
+            if (weight - bucket - deduct <= 0)
+                return AppErrors.NetWeightTooLow;
+
+            numbers = new BillNumbers(Text(weight), Text(bucket), Text(deduct), Text(price));
+            return null;
+        }
+
+        // digits and one "." only: "12,5" is rejected instead of being read as 125
+        private static bool TryRead(string? text, bool allowEmpty, out decimal value)
+        {
+            value = 0;
+            if (string.IsNullOrWhiteSpace(text))
+                return allowEmpty;
+            return decimal.TryParse(text.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value);
+        }
+
+        private static string Text(decimal value) => value.ToString(CultureInfo.InvariantCulture);
+    }
+}

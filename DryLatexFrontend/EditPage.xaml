@@ -2,7 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="DryLatexApp.EditPage"
-             Title="EditPage">
+             Title="แก้ไขบิล">
     <ScrollView>
         <VerticalStackLayout>
             <Button
@@ -13,7 +13,8 @@
                HorizontalOptions="End"
                 FontSize="20"
                 WidthRequest="200"/>
-            <Label 
+            <Label
+                x:Name="TitleLabel"
                 Text="แก้ไขบิลขี้ยาง"
                 FontSize="30"
                 FontAttributes="Bold"
@@ -77,8 +78,10 @@ x:Name="PriceInput"
     Text="ทั้งหมด"
     FontSize="25"
                  Margin="0,10"/>
-            <Entry 
+            <!-- worked out by the server, typing here would be ignored -->
+            <Entry
 x:Name="TotalInput"
+                IsReadOnly="True"
                 FontSize="25"/>
 
             <!-- Component Selection -->

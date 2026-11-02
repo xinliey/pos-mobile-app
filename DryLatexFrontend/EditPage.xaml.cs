@@ -1,6 +1,4 @@
-﻿using System.Text.Json;
-using System.Text;
-namespace DryLatexApp;
+﻿namespace DryLatexApp;
 
 public partial class EditPage : ContentPage
 {
@@ -8,24 +6,28 @@ public partial class EditPage : ContentPage
     int id;
 	public EditPage(Bill selectedBill)
 	{
-        
+
 		InitializeComponent();
         bill = selectedBill;
         id = bill.Id;
         TestDisplay();
     }
-    private async void TestDisplay()
+    private void TestDisplay()
     {
-        //retreive data from database 
+        //retreive data from database
+        TitleLabel.Text = bill.Type == 1 ? "แก้ไขบิลยางแผ่น" : "แก้ไขบิลขี้ยาง";
         NameInput.Text = bill.Name;
         WeightInput.Text = bill.TotalWeight;
         BucketInput.Text = bill.Bucket;
         DeductInput.Text = bill.Deduct;
         PriceInput.Text = bill.Price;
         TotalInput.Text = bill.Total;
-        Dividened.SelectedItem = bill.Divide;
-        
-       
+
+        // old bills can have an empty or unknown split value; selecting nothing used to crash the save buttons
+        if (Dividened.Items.Contains(bill.Divide))
+            Dividened.SelectedItem = bill.Divide;
+        else
+            Dividened.SelectedIndex = 0;
     }
 
     // lock all buttons while a request is running, so one tap = one save / one print / one delete
@@ -52,208 +54,82 @@ public partial class EditPage : ContentPage
 
     private async void Deletebtn_Clicked(object sender, EventArgs e) => await RunLocked(DeleteBill);
 
-    private async Task SaveAndPrint()
+    // checks the form (same INP-xx rules as the server) and builds what the server expects;
+    // shows the problem and returns null if something is wrong
+    private async Task<object?> ReadForm()
     {
-
-        string name = NameInput.Text;
-        string weightText = WeightInput.Text;
-        string bucketText = BucketInput.Text;
-        string deductText = DeductInput.Text;
-        string priceText = PriceInput.Text;
-        TotalInput.Text = "";
-        string divideText = Dividened.SelectedItem.ToString();
-        // Default name if empty
-      
-
-        if (string.IsNullOrWhiteSpace(bucketText))
+        AppError? inputError = BillInput.Check(WeightInput.Text, BucketInput.Text, DeductInput.Text, PriceInput.Text,
+            out BillNumbers numbers);
+        if (inputError != null)
         {
-            bucketText = "0";
-
+            await ErrorDialog.ShowAsync(this, inputError);
+            return null;
         }
 
-        if (string.IsNullOrWhiteSpace(weightText))
-        {
-            await DisplayAlert("Error", "กรุณาใส่น้ำหนักให้ถูกต้อง", "OK");
-            return;
-        }
-
-        // Validate deduct
-
-
-
-        if (string.IsNullOrWhiteSpace(deductText))
-        {
-            await DisplayAlert("Error", "กรุณาใส่หักน้ำให้ถูกต้อง", "OK");
-            return;
-        }
-
-
-        if (string.IsNullOrWhiteSpace(priceText))
-        {
-            await DisplayAlert("Error", "กรุณาใส่ราคาให้ถูกต้อง", "OK");
-            return;
-        }
-
-        //after data confirmation 
-        var data = new
+        return new
         {
             Id = id,
-            Name = name,
-            Totalweight = weightText,
-            Bucket = bucketText,
-            Deduct = deductText,
-            Price = priceText,
+            Name = NameInput.Text,
+            TotalWeight = numbers.Weight,
+            Bucket = numbers.Bucket,
+            Deduct = numbers.Deduct,
+            Price = numbers.Price,
             Total = "",//recalculate in the backend
-            Divide = divideText,
+            Divide = Dividened.SelectedItem?.ToString() ?? "ไม่แบ่ง",
             Type = bill.Type
-          
-       
         };
+    }
+
+    private async Task SaveAndPrint()
+    {
+        object? data = await ReadForm();
+        if (data == null)
+            return;
 
         try
         {
-            HttpClient client = new HttpClient();
-
-            string json = JsonSerializer.Serialize(data);
-
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-            var response = await client.PostAsync(
-                "http://192.168.1.181:5205/api/Print/EditDataAndPrint",
-                content);
-
-            string result = await response.Content.ReadAsStringAsync();
-
-            if (response.IsSuccessStatusCode)
-            {
-
-                await DisplayAlert("Server Response","กำลังปริ้น", "OK");
-                TotalInput.Text = result;
-            }
-            else
-            {
-                await DisplayAlert("Error", $"Status: {response.StatusCode}\n\n{result}", "OK");
-            }
+            TotalInput.Text = await Api.PostAsync("api/Print/EditDataAndPrint", data, Api.PrintTimeout);
+            await DisplayAlert("สำเร็จ", "บันทึกการแก้ไขและปริ้นใบเสร็จแล้ว", "ตกลง");
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Error", ex.ToString(), "OK");
+            await ErrorDialog.ShowAsync(this, ex);
         }
     }
 
     private async Task SaveEdit()
     {
-        string name = NameInput.Text;
-        string weightText = WeightInput.Text;
-        string bucketText = BucketInput.Text;
-        string deductText = DeductInput.Text;
-        string priceText = PriceInput.Text;
-        TotalInput.Text = "";
-        string divideText = Dividened.SelectedItem.ToString();
-        // Default name if empty
-
-
-        if (string.IsNullOrWhiteSpace(bucketText))
-        {
-            bucketText = "0";
-
-        }
-        if (string.IsNullOrWhiteSpace(divideText))
-        {
-            divideText = "???????";
-
-        }
-
-        if (string.IsNullOrWhiteSpace(weightText))
-        {
-            await DisplayAlert("Error", "กรุณาใส่น้ำหนักให้ถูกต้อง", "OK");
+        object? data = await ReadForm();
+        if (data == null)
             return;
-        }
-
-        // Validate deduct
-
-
-
-        if (string.IsNullOrWhiteSpace(deductText))
-        {
-            await DisplayAlert("Error", "กรุณาใส่หักน้ำให้ถูกต้อง", "OK");
-            return;
-        }
-
-
-        if (string.IsNullOrWhiteSpace(priceText))
-        {
-            await DisplayAlert("Error", "กรุณาใส่ราคาห้ถูกต้อง", "OK");
-            return;
-        }
-
-        //after data confirmation 
-        var data = new
-        {
-            Id = id,
-            Name = name,
-            Totalweight = weightText,
-            Bucket = bucketText,
-            Deduct = deductText,
-            Price = priceText,
-            Total = "",//recalculate in the backend
-            Divide= divideText,
-                Type = bill.Type
-        };
 
         try
         {
-            HttpClient client = new HttpClient();
-
-            string json = JsonSerializer.Serialize(data);
-
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-            var response = await client.PostAsync(
-                "http://192.168.1.181:5205/api/Print/EditData",
-                content);
-
-            string result = await response.Content.ReadAsStringAsync();
-
-            if (response.IsSuccessStatusCode)
-            {
-
-                await DisplayAlert("Server Response", "บันถึงสำเร็จ", "OK");
-                TotalInput.Text = result;
-            }
-            else
-            {
-                await DisplayAlert("Error", $"Status: {response.StatusCode}\n\n{result}", "OK");
-            }
+            TotalInput.Text = await Api.PostAsync("api/Print/EditData", data);
+            await DisplayAlert("สำเร็จ", "บันทึกสำเร็จ", "ตกลง");
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Error", ex.ToString(), "OK");
+            await ErrorDialog.ShowAsync(this, ex);
         }
     }
 
     private async Task DeleteBill()
     {
+        bool confirmed = await DisplayAlert("ยืนยันการลบ",
+            $"ลบบิลของ {bill.Name} ใช่หรือไม่?\nลบแล้วกู้คืนไม่ได้", "ลบ", "ยกเลิก");
+        if (!confirmed)
+            return;
+
         try
         {
-            HttpClient client = new HttpClient();
-            var response = await client.DeleteAsync($"http://192.168.1.181:5205/api/Print/Delete/{bill.Id}");
-            if (response.IsSuccessStatusCode)
-            {
-
-                await DisplayAlert("Server Response", "ลบบิลสำเร็จ", "OK");
-                await Navigation.PopAsync();
-            }
-
-            else
-            {
-                await DisplayAlert("Error", $"Status: {response.StatusCode}\n\n", "OK");
-            }
-
+            await Api.DeleteAsync($"api/Print/Delete/{bill.Id}");
+            await DisplayAlert("สำเร็จ", "ลบบิลสำเร็จ", "ตกลง");
+            await Navigation.PopAsync();
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Error", ex.ToString(), "OK");
+            await ErrorDialog.ShowAsync(this, ex);
         }
     }
 }

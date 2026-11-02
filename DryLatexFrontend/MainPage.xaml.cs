@@ -1,8 +1,4 @@
-﻿using System.Text.Json;
-using System.Text;
-using static System.Runtime.InteropServices.JavaScript.JSType;
-
-namespace DryLatexApp
+﻿namespace DryLatexApp
 {
     public partial class MainPage : ContentPage
     {
@@ -37,12 +33,8 @@ namespace DryLatexApp
         {
             int isSheet = 0;
             string name = NameInput.Text;
-            string weightText = WeightInput.Text;
-            string bucketText = BucketInput.Text;
-            string deductText = DeductInput.Text;
-            string priceText = PriceInput.Text;
-            string divideText = Dividened.SelectedItem.ToString();
-            string typeText = LatexType.SelectedItem.ToString();
+            string divideText = Dividened.SelectedItem?.ToString() ?? "ไม่แบ่ง"; //default to no dividened
+            string typeText = LatexType.SelectedItem?.ToString() ?? "ขี้ยาง";
             // Default name if empty
 
             if (typeText == "ยางแผ่น")
@@ -54,49 +46,24 @@ namespace DryLatexApp
             {
                 name = "ลูกค้า";
             }
-            if (string.IsNullOrWhiteSpace(divideText))
-            {
-                divideText = "ไม่แบ่ง"; //set default to no dividened 
-            }
 
-
-            if (string.IsNullOrWhiteSpace(bucketText))
+            // same checks (and INP-xx codes) as the server, so mistakes show up before anything is sent
+            AppError? inputError = BillInput.Check(WeightInput.Text, BucketInput.Text, DeductInput.Text, PriceInput.Text,
+                out BillNumbers numbers);
+            if (inputError != null)
             {
-                bucketText = "0";
-               
-            }
-
-            if (!double.TryParse(weightText, out double weight))
-            {
-                await DisplayAlert("Error", "กรุณากรอกน้ำหนักให้ถูกต้อง", "OK");
+                await ErrorDialog.ShowAsync(this, inputError);
                 return;
             }
 
-            // Validate deduct
-
-
-
-            if (!double.TryParse(deductText, out double deduct))
-            {
-                await DisplayAlert("Error", "กรุณากรอกหักน้ำให้ถูกต้อง", "OK");
-                return;
-            }
-
-
-            if (!double.TryParse(priceText, out double price))
-            {
-                await DisplayAlert("Error", "กรุณากรอกราคาให้ถูกต้อง", "OK");
-                return;
-            }
-
-            //after data confirmation 
+            //after data confirmation
             var data = new
             {
                 Name = name,
-                TotalWeight = weight.ToString(),
-                Bucket = bucketText,
-                Deduct = deduct.ToString(),
-                Price = price.ToString(),
+                TotalWeight = numbers.Weight,
+                Bucket = numbers.Bucket,
+                Deduct = numbers.Deduct,
+                Price = numbers.Price,
                 Total = "",
                 Divide = divideText,
                 Type = isSheet
@@ -104,83 +71,27 @@ namespace DryLatexApp
 
             try
             {
-                HttpClient client = new HttpClient();
-
-                string json = JsonSerializer.Serialize(data);
-
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-                var response = await client.PostAsync(
-                    "http://192.168.1.181:5205/api/print",
-                    content);
-
-                string result = await response.Content.ReadAsStringAsync();
-
-                if (response.IsSuccessStatusCode)
-                {
-
-                    await DisplayAlert("Server Response", result, "OK");
-                    ResetPage(); //reset the whole page blank after save data
-                }
-                else
-                {
-                    // keep what was typed so the bill can be printed again once the printer is back
-                    await DisplayAlert("Error", $"Status: {response.StatusCode}\n\n{result}", "OK");
-                }
+                await Api.PostAsync("api/print", data, Api.PrintTimeout);
+                await DisplayAlert("สำเร็จ", "ปริ้นใบเสร็จและบันทึกบิลแล้ว", "ตกลง");
+                ResetPage(); //reset the whole page blank after save data
             }
             catch (Exception ex)
             {
-                await DisplayAlert("Error", ex.ToString(), "OK");
+                // keep what was typed so the bill can be sent again once the problem is fixed
+                await ErrorDialog.ShowAsync(this, ex);
             }
-
-            /*try
-            {
-                HttpClient client = new HttpClient();
-
-                var response = await client.PostAsync(
-                    "http://192.168.1.147:5205/api/print",
-                    null);
-                string result = await response.Content.ReadAsStringAsync();
-
-                if (response.IsSuccessStatusCode)
-                {
-                    await DisplayAlert("Success", "success", "OK");
-                }
-                else
-                {
-                    await DisplayAlert("Error", $"Status: {response.StatusCode}\n\n{result}", "OK");
-                }
-            }
-            catch (Exception ex)
-            {
-                await DisplayAlert("Error", ex.ToString(), "OK");
-            }*/
         }
 
         public static async Task ShowSummary(Page page)
         {
             try
             {
-                HttpClient client = new HttpClient();
-
-                var response = await client.PostAsync(
-                    "http://192.168.1.181:5205/api/Print/end-day",
-                    null);
-
-                string result = await response.Content.ReadAsStringAsync();
-
-                if (response.IsSuccessStatusCode)
-                {
-                    await page.DisplayAlert("รวมยอดบิล", result, "OK");
-                }
-                else
-                {
-                    await page.DisplayAlert("Error", $"Status: {response.StatusCode}\n\n{result}", "OK");
-                }
+                string result = await Api.PostAsync("api/Print/end-day");
+                await page.DisplayAlert("รวมยอดบิล", result, "ตกลง");
             }
             catch (Exception ex)
             {
-                await page.DisplayAlert("Error", ex.ToString(), "OK");
+                await ErrorDialog.ShowAsync(page, ex);
             }
         }
 
