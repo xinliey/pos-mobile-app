@@ -2,9 +2,11 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="DryLatexApp.SheetLiat"
-             Title="SheetLiat">
-    <VerticalStackLayout>
-    <Label 
+             Title="แก้ไขบิล">
+    <!-- Grid, not VerticalStackLayout: a stack gives the list unlimited height, so it never scrolls
+         and the bills at the bottom can't be reached. Row * = the list gets the rest of the screen and scrolls -->
+    <Grid RowDefinitions="Auto,*">
+    <Label
        Text="บิลยางแผ่น"
        FontSize="30"
        FontAttributes="Bold"
@@ -12,7 +14,7 @@
        Margin="0,30"
        />
     <CollectionView x:Name="SheetCollection"
-                    
+                    Grid.Row="1"
                 SelectionMode="Single"
                 SelectionChanged="BillCollection_SelectionChanged_1">
 
@@ -41,5 +43,5 @@
         </CollectionView.ItemTemplate>
 
     </CollectionView>
-    </VerticalStackLayout>
+    </Grid>
 </ContentPage>

@@ -82,19 +82,6 @@
             }
         }
 
-        public static async Task ShowSummary(Page page)
-        {
-            try
-            {
-                string result = await Api.PostAsync("api/Print/end-day");
-                await page.DisplayAlert("รวมยอดบิล", result, "ตกลง");
-            }
-            catch (Exception ex)
-            {
-                await ErrorDialog.ShowAsync(page, ex);
-            }
-        }
-
         private async void EditBtn_Clicked(object sender, EventArgs e)
         {
             await Navigation.PushAsync(new EditList());

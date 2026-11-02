@@ -3,8 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="DryLatexApp.EditList"
              Title="แก้ไขบิล">
-    <VerticalStackLayout>
-    <Label 
+    <!-- Grid, not VerticalStackLayout: a stack gives the list unlimited height, so it never scrolls
+         and the bills at the bottom can't be reached. Row * = the list gets the rest of the screen and scrolls -->
+    <Grid RowDefinitions="Auto,*">
+    <Label
        Text="บิลขี้ยาง"
        FontSize="30"
        FontAttributes="Bold"
@@ -12,6 +14,7 @@
        Margin="0,30"
        />
     <CollectionView x:Name="BillCollection"
+                    Grid.Row="1"
                     SelectionMode="Single"
                     SelectionChanged="BillCollection_SelectionChanged">
    
@@ -40,5 +43,5 @@
         </CollectionView.ItemTemplate>
 
     </CollectionView>
-    </VerticalStackLayout>
+    </Grid>
 </ContentPage>

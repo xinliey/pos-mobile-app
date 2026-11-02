@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:DryLatexApp"
+             x:Class="DryLatexApp.ReportPage"
+             Title="สรุปยอด">
+
+    <!-- pull down to refresh. The totals are the list's header, so the whole page scrolls as one -->
+    <RefreshView x:Name="Refresher" Refreshing="Refresher_Refreshing">
+        <CollectionView x:Name="BillsView" SelectionMode="None">
+
+            <CollectionView.Header>
+                <VerticalStackLayout Padding="15" Spacing="15">
+
+                    <Grid ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout>
+                            <Label Text="สรุปบิลวันนี้" FontSize="30" FontAttributes="Bold"/>
+                            <Label x:Name="DateLabel" FontSize="20" TextColor="Gray"/>
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="รีเฟรช"
+                                FontSize="20"
+                                VerticalOptions="Center"
+                                Clicked="RefreshBtn_Clicked"/>
+                    </Grid>
+
+                    <!-- totals per type -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="15">
+                        <Frame BorderColor="Gray" Padding="15">
+                            <VerticalStackLayout Spacing="5">
+                                <Label Text="ขี้ยาง" FontSize="25" FontAttributes="Bold"/>
+                                <Label x:Name="NormalCountLabel" FontSize="20"/>
+                                <Label x:Name="NormalWeightLabel" FontSize="20"/>
+                                <Label x:Name="NormalAmountLabel" FontSize="25" FontAttributes="Bold"/>
+                            </VerticalStackLayout>
+                        </Frame>
+                        <Frame Grid.Column="1" BorderColor="Gray" Padding="15">
+                            <VerticalStackLayout Spacing="5">
+                                <Label Text="ยางแผ่น" FontSize="25" FontAttributes="Bold"/>
+                                <Label x:Name="SheetCountLabel" FontSize="20"/>
+                                <Label x:Name="SheetWeightLabel" FontSize="20"/>
+                                <Label x:Name="SheetAmountLabel" FontSize="25" FontAttributes="Bold"/>
+                            </VerticalStackLayout>
+                        </Frame>
+                    </Grid>
+
+                    <!-- grand total -->
+                    <Frame BorderColor="Gray" Padding="15">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout>
+                                <Label Text="รวมทั้งหมด" FontSize="25" FontAttributes="Bold"/>
+                                <Label x:Name="AllCountLabel" FontSize="20"/>
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1"
+                                   x:Name="AllAmountLabel"
+                                   FontSize="30"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"/>
+                        </Grid>
+                    </Frame>
+
+                    <Label Text="รายการบิลวันนี้" FontSize="25" FontAttributes="Bold" Margin="0,10,0,0"/>
+                    <Label x:Name="EmptyLabel"
+                           Text="ยังไม่มีบิลวันนี้"
+                           FontSize="20"
+                           TextColor="Gray"
+                           IsVisible="False"/>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="local:ReportBill">
+                    <Grid Padding="15,10,15,0" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10">
+                        <Label Text="{Binding Name}" FontSize="22" FontAttributes="Bold"/>
+                        <Label Grid.Column="1" Text="{Binding AmountText}" FontSize="22" FontAttributes="Bold"/>
+                        <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding DetailText}" FontSize="18" TextColor="Gray"/>
+                        <BoxView Grid.Row="2" Grid.ColumnSpan="2" HeightRequest="1" Color="LightGray" Margin="0,10,0,0"/>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+        </CollectionView>
+    </RefreshView>
+</ContentPage>

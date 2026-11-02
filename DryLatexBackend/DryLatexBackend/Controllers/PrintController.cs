@@ -167,6 +167,59 @@ namespace DryLatexBackend.Controllers
 
         }
 
+        // the app's report page: totals per type + every bill of today, newest first
+        [HttpGet("daily-report")]
+        public IActionResult DailyReport()
+        {
+            string sql = @"SELECT Id, CustomerName, NetWeight, price, TotalAmount, Divide, isSheet, CreatedAt
+                FROM latexapp.drylatexsum
+                WHERE CreatedAt >= CURDATE() AND CreatedAt < CURDATE() + INTERVAL 1 DAY
+                ORDER BY CreatedAt DESC, Id DESC;";
+            List<ReportBill> bills = new List<ReportBill>();
+            using (var conn = new MySqlConnection(_connString))
+            using (var cmd = new MySqlCommand(sql, conn))
+            {
+                conn.Open();
+                using (var reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        bills.Add(new ReportBill
+                        {
+                            Id = Convert.ToInt32(reader["Id"]),
+                            Name = reader["CustomerName"].ToString() ?? "",
+                            Type = Convert.ToInt32(reader["isSheet"]),
+                            NetWeight = ToDecimal(reader["NetWeight"]),
+                            Price = reader["price"].ToString() ?? "",
+                            Total = ToDecimal(reader["TotalAmount"]),
+                            Divide = reader["Divide"].ToString() ?? "",
+                            Time = reader["CreatedAt"] is DateTime createdAt ? createdAt : DateTime.MinValue
+                        });
+                    }
+                }
+            }
+
+            return Ok(new
+            {
+                date = DateTime.Today,
+                normal = ReportTotals(bills.Where(b => b.Type == 0)),
+                sheet = ReportTotals(bills.Where(b => b.Type == 1)),
+                bills
+            });
+        }
+
+        private static object ReportTotals(IEnumerable<ReportBill> bills) => new
+        {
+            count = bills.Count(),
+            weight = bills.Sum(b => b.NetWeight),
+            amount = bills.Sum(b => b.Total)
+        };
+
+        // NetWeight / TotalAmount can come back as DECIMAL, DOUBLE or text depending on the column type
+        private static decimal ToDecimal(object value) =>
+            value is DBNull ? 0 : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+
+        // old text summary (the popup); the app now uses daily-report, kept so older app versions still work
         [HttpPost("end-day")]
         public IActionResult EndDay()
         {

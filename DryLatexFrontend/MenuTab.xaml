@@ -6,11 +6,7 @@
 
     <local:MainPage Title="บิล"/>
 
-    <ContentPage Title="สรุปยอด" Appearing="ReportPage_Appearing">
-        <VerticalStackLayout>
-            <Label Text="สรุปยอด"/>
-        </VerticalStackLayout>
-    </ContentPage>
+    <local:ReportPage Title="สรุปยอด"/>
     <NavigationPage Title="แก้ไขบิลขี้ยาง">
         <x:Arguments>
             <local:EditList />

@@ -88,6 +88,9 @@
 	  <MauiXaml Update="MenuTab.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
+	  <MauiXaml Update="ReportPage.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
 	  <MauiXaml Update="SheetLiat.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
