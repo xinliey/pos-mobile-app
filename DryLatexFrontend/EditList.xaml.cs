@@ -8,7 +8,7 @@ public partial class EditList : ContentPage
 	public EditList()
 	{
 		InitializeComponent();
-        LoadBills();
+        // bills are loaded in OnAppearing, which also runs the first time the page shows
 	}
     protected override void OnAppearing()
     {
@@ -17,19 +17,33 @@ public partial class EditList : ContentPage
     }
     private async void LoadBills()
     {
-        HttpClient client = new HttpClient();
-   
-        var response = await client.GetAsync("http://192.168.1.147:5205/api/Print/GetBillList");
-        
-        string json = await response.Content.ReadAsStringAsync();
-
-        bills = JsonSerializer.Deserialize<List<Bill>>(json, new JsonSerializerOptions
+        // async void: any exception that escapes here closes the app, so catch everything
+        try
         {
-            PropertyNameCaseInsensitive = true
-        });
-   
-    
-        BillCollection.ItemsSource = bills;
+            HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+
+            var response = await client.GetAsync("http://192.168.1.181:5205/api/Print/GetBillList");
+
+            string json = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                await DisplayAlert("Error", $"โหลดรายการบิลไม่ได้\nStatus: {response.StatusCode}", "OK");
+                return;
+            }
+
+            bills = JsonSerializer.Deserialize<List<Bill>>(json, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+
+            BillCollection.ItemsSource = bills;
+        }
+        catch (Exception)
+        {
+            // keep showing the last list we had
+            await DisplayAlert("Error", "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบ WiFi แล้วเปิดหน้านี้ใหม่", "OK");
+        }
     }
     private async void BillCollection_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

@@ -19,6 +19,22 @@ namespace DryLatexApp
 
         private async void OnCounterClicked(object sender, EventArgs e)
         {
+            // lock the button until the server answers, so a double tap can't save and print the bill twice
+            CounterBtn.IsEnabled = false;
+            CounterBtn.Text = "กำลังปริ้น...";
+            try
+            {
+                await SendBill();
+            }
+            finally
+            {
+                CounterBtn.Text = "ปริ้น";
+                CounterBtn.IsEnabled = true;
+            }
+        }
+
+        private async Task SendBill()
+        {
             int isSheet = 0;
             string name = NameInput.Text;
             string weightText = WeightInput.Text;
@@ -95,7 +111,7 @@ namespace DryLatexApp
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
 
                 var response = await client.PostAsync(
-                    "http://192.168.1.147:5205/api/print",
+                    "http://192.168.1.181:5205/api/print",
                     content);
 
                 string result = await response.Content.ReadAsStringAsync();
@@ -104,9 +120,11 @@ namespace DryLatexApp
                 {
 
                     await DisplayAlert("Server Response", result, "OK");
+                    ResetPage(); //reset the whole page blank after save data
                 }
                 else
                 {
+                    // keep what was typed so the bill can be printed again once the printer is back
                     await DisplayAlert("Error", $"Status: {response.StatusCode}\n\n{result}", "OK");
                 }
             }
@@ -114,7 +132,6 @@ namespace DryLatexApp
             {
                 await DisplayAlert("Error", ex.ToString(), "OK");
             }
-            ResetPage(); //reset the whole page blank after save data 
 
             /*try
             {
@@ -147,7 +164,7 @@ namespace DryLatexApp
                 HttpClient client = new HttpClient();
 
                 var response = await client.PostAsync(
-                    "http://192.168.1.147:5205/api/Print/end-day",
+                    "http://192.168.1.181:5205/api/Print/end-day",
                     null);
 
                 string result = await response.Content.ReadAsStringAsync();

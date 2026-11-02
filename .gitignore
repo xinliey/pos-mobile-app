@@ -56,3 +56,9 @@ nunit-*.xml
 .vs/
 bin/
 obj/
+
+# Secrets - never commit these
+appsettings.Local.json
+*.keystore
+*.jks
+signing.local.props

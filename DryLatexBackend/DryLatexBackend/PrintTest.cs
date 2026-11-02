@@ -10,6 +10,7 @@ using static System.Net.Mime.MediaTypeNames;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 using Org.BouncyCastle.Asn1.Ocsp;
 using System.Xml.Linq;
+using System.Net.Sockets;
 
 namespace DryLatexBackend.Controllers
 {
@@ -17,25 +18,33 @@ namespace DryLatexBackend.Controllers
     [Route("api/[controller]")]
     public class PrintController : ControllerBase
     {
-        public PrintController(IConfiguration configuration)
+        public PrintController(IConfiguration configuration, PrinterService printer)
         {
             _configuration = configuration;
+            _printer = printer;
+            // lives in appsettings.Local.json (not in git), checked at startup in Program.cs
+            _connString = configuration.GetConnectionString("LatexDb")!;
         }
-      
+
         decimal netWeight;
-        
-        decimal total; 
+
+        decimal total;
         private readonly IConfiguration _configuration;
+        private readonly PrinterService _printer;
+        private readonly string _connString;
+
+        // open http://<server>:5205/api/Print/printer-status in a browser to check the printer
+        [HttpGet("printer-status")]
+        public async Task<IActionResult> PrinterStatus()
+        {
+            return Ok(new { status = await _printer.GetStatusAsync() });
+        }
 
 
         [HttpGet("GetBillList")]
         public IActionResult GetBillList()
         {
-            string connString =
-               "Server=localhost;" +
-               "Database=latexapp;" +
-               "User ID=root;" +
-               "Password=131001;";
+            string connString = _connString;
             string list = @"SELECT Id,CustomerName , totalweight,bucket,deduct,price ,TotalAmount,Divide,isSheet FROM latexapp.drylatexsum where DATE(CreatedAt) = CURDATE() AND isSheet = 0;";
             List<PrintRequest> bills = new List<PrintRequest>();
             using (var conn = new MySqlConnection(connString))
@@ -69,11 +78,7 @@ namespace DryLatexBackend.Controllers
         [HttpGet("GetSheetList")]
         public IActionResult GetSheetList()
         {
-            string connString =
-               "Server=localhost;" +
-               "Database=latexapp;" +
-               "User ID=root;" +
-               "Password=131001;";
+            string connString = _connString;
             string list = @"SELECT Id,CustomerName , totalweight,bucket,deduct,price ,TotalAmount,Divide,isSheet FROM latexapp.drylatexsum where DATE(CreatedAt) = CURDATE() AND isSheet = 1;";
             List<PrintRequest> bills = new List<PrintRequest>();
             using (var conn = new MySqlConnection(connString))
@@ -108,11 +113,7 @@ namespace DryLatexBackend.Controllers
         [HttpDelete("Delete/{id}")]
         public IActionResult Delete(int id)
         {
-            string connString =
-               "Server=localhost;" +
-               "Database=latexapp;" +
-               "User ID=root;" +
-               "Password=131001;";
+            string connString = _connString;
             string del = @"DELETE FROM latexapp.drylatexsum WHERE Id = @Id;";
             List<PrintRequest> bills = new List<PrintRequest>();
             using (var conn = new MySqlConnection(connString))
@@ -144,12 +145,21 @@ namespace DryLatexBackend.Controllers
 
         }
         [HttpPost("EditDataAndPrint")]
-        public IActionResult EditDataAndPrint([FromBody] PrintRequest request)
+        public async Task<IActionResult> EditDataAndPrint([FromBody] PrintRequest request)
         {
             calculatemoney(request.TotalWeight, request.Bucket, request.Deduct, request.Price,request.Divide);
             UpdateDB(request.Id, request.Name, request.Price, request.Bucket, request.Deduct, request.TotalWeight,request.Divide,request.Type);
             string totalCostAfterUpdate = total.ToString();
-            //Printing(request);
+            try
+            {
+                await Printing(request);
+            }
+            catch (PrinterException ex)
+            {
+                // the edit is already saved, only the print failed
+                return StatusCode(503, $"บันทึกแล้ว แต่ปริ้นไม่สำเร็จ\n{ex.Message}");
+            }
+
             return Ok(total);
 
         }
@@ -158,11 +168,7 @@ namespace DryLatexBackend.Controllers
         public IActionResult EndDay()
         {
           
-            string connString =
-               "Server=localhost;" +
-               "Database=latexapp;" +
-               "User ID=root;" +
-               "Password=131001;";
+            string connString = _connString;
             string sumdry  = @"SELECT"+
     " COALESCE(SUM(CASE WHEN isSheet = 0 THEN NetWeight ELSE 0 END),0) AS weight_normal," +
     " COALESCE(SUM(CASE WHEN isSheet = 0 THEN TotalAmount ELSE 0 END),0) AS cost_normal," +
@@ -216,32 +222,57 @@ namespace DryLatexBackend.Controllers
         
 
         [HttpPost]
-        public IActionResult Print([FromBody] PrintRequest request)
+        public async Task<IActionResult> Print([FromBody] PrintRequest request)
         {
             calculatemoney(request.TotalWeight, request.Bucket, request.Deduct, request.Price,request.Divide);
-           // Printing(request);
-            SaveNewToDB(request.Name, request.Price, request.Bucket, request.Deduct,request.TotalWeight,request.Divide, request.Type); //the rest already exists in entire class 
+            try
+            {
+                await Printing(request);
+            }
+            catch (PrinterException ex)
+            {
+                // nothing saved yet, so the phone can safely try again
+                return StatusCode(503, $"ปริ้นไม่สำเร็จ ยังไม่ได้บันทึกบิล\n{ex.Message}");
+            }
+        SaveNewToDB(request.Name, request.Price, request.Bucket, request.Deduct,request.TotalWeight,request.Divide, request.Type); //the rest already exists in entire class 
 
 
             return Ok(request.Type);
             //return Ok("ปริ้นสำเร็จ");
 
         }
-        private void Printing(PrintRequest request)
+        private async Task Printing(PrintRequest request)
         {
-            Bitmap bmp = new Bitmap(384, 650);
-            Graphics g = Graphics.FromImage(bmp);
+            int printtime = request.Divide != "ไม่แบ่ง" ? 2 : 1; //if it's dividen bill , print twice
+
+            byte[] receipt = BuildReceipt(request);
+
+            // all copies go in ONE connection, reconnecting right after a job is what gets refused by the printer
+            List<byte> job = new List<byte>();
+            for (int i = 0; i < printtime; i++)
+            {
+                job.AddRange(receipt);
+            }
+
+            await _printer.PrintAsync(job.ToArray());
+            Console.WriteLine($"total print time is : {printtime}");
+        }
+
+        private byte[] BuildReceipt(PrintRequest request)
+        {
+            using Bitmap bmp = new Bitmap(384, 750);
+            using Graphics g = Graphics.FromImage(bmp);
 
             g.Clear(Color.White);
 
-            System.Drawing.Font titleFont = new System.Drawing.Font("Tahoma", 32, FontStyle.Bold);
-            System.Drawing.Font font = new System.Drawing.Font("Tahoma", 30);
+            using System.Drawing.Font titleFont = new System.Drawing.Font("Tahoma", 32, FontStyle.Bold);
+            using System.Drawing.Font font = new System.Drawing.Font("Tahoma", 30);
             int leftX = 2;
             int rightX = 390;
             int y = 0;
 
             g.DrawString("ร้านเกษรคลองแงะ", titleFont, Brushes.Black, leftX, y);
-            y += 40;
+            y += 60;
             if (request.Type == 0)
             {
                 g.DrawString("บิลขี้ยาง", font, Brushes.Black, leftX, y);
@@ -288,29 +319,21 @@ namespace DryLatexBackend.Controllers
                 var parts = request.Divide.Split('/');
                 string bossPart = parts[0];
                 string employeePart = parts[1];
-                DrawLeftRight(g, titleFont, $"เถ้าแก่{bossPart}", $"{bossShare} บาท", leftX, rightX, y);
-                y += 40;
-                DrawLeftRight(g, titleFont, $"ลูกน้อง{employeePart}", $"{employeeShare} บาท", leftX, rightX, y);
+                DrawLeftRight(g, font, $"{bossPart}0", $"{bossShare} บาท", leftX, rightX, y);
+                y += 60;
+                DrawLeftRight(g, font, $"{employeePart}0", $"{employeeShare} บาท", leftX, rightX, y);
             }
             y += 60;
-            Console.WriteLine("Final Y = " + y);
-            SerialPort port = new SerialPort("COM3", 9600);
-            port.Open();
 
-            var stream = port.BaseStream;
-
-            byte[] imageBytes = ConvertBitmap(bmp);
-
-            stream.Write(imageBytes);
-            byte[] feedAndCut = new byte[]
+            // the connection itself is handled by PrinterService
+            List<byte> bytes = new List<byte>(ConvertBitmap(bmp));
+            bytes.AddRange(new byte[]
             {
     0x1B, 0x64, 0x03,   // Feed 3 lines
     0x1D, 0x56, 0x00    // Full cut
-            };
+            });
 
-            stream.Write(feedAndCut, 0, feedAndCut.Length);
-
-            port.Close();
+            return bytes.ToArray();
         }
 
         private void DrawLeftRight(
@@ -423,18 +446,17 @@ namespace DryLatexBackend.Controllers
                     employeeRatio = 0m;
                     break;
             }
+            decimal bossRaw = total * bossRatio;
+            decimal employeeRaw = total * employeeRatio;
 
-            bossShare = total * bossRatio;
-            employeeShare = total * employeeRatio;
+            bossShare = decimal.Ceiling(bossRaw);
+            employeeShare = decimal.Floor(employeeRaw);
+           
 
         }
         private void SaveNewToDB(string name,string price,string bucket,string deduct,string totalweight,string divide,int isSheet)
         {//save new data , id will be automized
-            string connString =
-             "Server=localhost;" +
-             "Database=latexapp;" +
-             "User ID=root;" +
-             "Password=131001;";
+            string connString = _connString;
             string sql = @"INSERT INTO latexapp.drylatexsum (CustomerName,totalweight,bucket ,deduct, NetWeight,price, TotalAmount,Divide,isSheet)
             VALUES (@Name,@totalweight,@bucket,@deduct,@weight,@price,@total,@divide,@issheet);";
 
@@ -458,11 +480,7 @@ namespace DryLatexBackend.Controllers
         }
         private void UpdateDB(int id, string name , string price, string bucket, string deduct,string totalweight,string divide, int isSheet)
         {
-            string connString =
-            "Server=localhost;" +
-            "Database=latexapp;" +
-            "User ID=root;" +
-            "Password=131001;";
+            string connString = _connString;
             string sql = @"Update latexapp.drylatexsum SET CustomerName = @Name, totalweight = @totalweight,bucket = @bucket, deduct=@deduct,NetWeight=@weight ,price = @price,TotalAmount = @total, Divide=@divide , isSheet=@issheet WHERE Id = @Id;";
             using (var conn = new MySqlConnection(connString))
             using (var cmd = new MySqlCommand(sql, conn))

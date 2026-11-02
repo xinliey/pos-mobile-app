@@ -7,13 +7,7 @@
         <VerticalStackLayout Spacing="20">
             <!-- Component Selection -->
           
-            <Label 
-                Text="บิลขี้ยาง"
-                FontSize="30"
-                FontAttributes="Bold"
-                HorizontalOptions="Center"
-                Margin="0,30"
-                />
+           
             <HorizontalStackLayout Spacing="20" VerticalOptions="Center">
 
                 <Label 

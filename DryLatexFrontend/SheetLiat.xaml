@@ -18,21 +18,21 @@
 
         <CollectionView.ItemTemplate>
             <DataTemplate>
-                <Frame Margin="10" Padding="10" BorderColor="Gray">
+                    <Frame Margin="10" Padding="10" BorderColor="Gray" InputTransparent="True">
                     <VerticalStackLayout>
 
-                        <Label Text="{Binding Name}" FontSize="Medium"/>
+                        <Label Text="{Binding Name}" FontSize="25"/>
                         <HorizontalStackLayout Spacing=" 20">
-                            <Label Text="น้ำหนัก      :" />
-                            <Label Text="{Binding TotalWeight}" />
+                            <Label Text="น้ำหนัก      :" FontSize="25" />
+                            <Label Text="{Binding TotalWeight}" FontSize="25" />
                         </HorizontalStackLayout>
                         <HorizontalStackLayout Spacing="20">
-                            <Label Text="ราคา         :     "/>
-                            <Label Text="{Binding Price}" />
+                            <Label Text="ราคา         :     " FontSize="25"/>
+                            <Label Text="{Binding Price}" FontSize="25" />
                         </HorizontalStackLayout>
                         <HorizontalStackLayout Spacing="20">
-                            <Label Text="ทั้งหมด      :     "/>
-                            <Label Text="{Binding Total}" />
+                            <Label Text="ทั้งหมด      :     " FontSize="25"/>
+                            <Label Text="{Binding Total}" FontSize="25"/>
                         </HorizontalStackLayout>
 
                     </VerticalStackLayout>

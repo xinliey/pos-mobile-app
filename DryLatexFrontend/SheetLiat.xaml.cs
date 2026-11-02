@@ -8,7 +8,7 @@ public partial class SheetLiat : ContentPage
     public SheetLiat()
 	{
 		InitializeComponent();
-        LoadBills();
+        // bills are loaded in OnAppearing, which also runs the first time the page shows
 	}
     protected override void OnAppearing()
     {
@@ -17,19 +17,34 @@ public partial class SheetLiat : ContentPage
     }
     private async void LoadBills()
     {
-        HttpClient client = new HttpClient();
-
-        var response = await client.GetAsync("http://192.168.1.147:5205/api/Print/GetSheetList");
-
-        string json = await response.Content.ReadAsStringAsync();
-
-        bills = JsonSerializer.Deserialize<List<Bill>>(json, new JsonSerializerOptions
+        // async void: any exception that escapes here closes the app, so catch everything
+        try
         {
-            PropertyNameCaseInsensitive = true
-        });
-        //await DisplayAlert("Backend Response", json, "OK");
+            HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
 
-        SheetCollection.ItemsSource = bills;
+            var response = await client.GetAsync("http://192.168.1.181:5205/api/Print/GetSheetList");
+
+            string json = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                await DisplayAlert("Error", $"โหลดรายการบิลไม่ได้\nStatus: {response.StatusCode}", "OK");
+                return;
+            }
+
+            bills = JsonSerializer.Deserialize<List<Bill>>(json, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+            //await DisplayAlert("Backend Response", json, "OK");
+
+            SheetCollection.ItemsSource = bills;
+        }
+        catch (Exception)
+        {
+            // keep showing the last list we had
+            await DisplayAlert("Error", "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบ WiFi แล้วเปิดหน้านี้ใหม่", "OK");
+        }
     }
   
 

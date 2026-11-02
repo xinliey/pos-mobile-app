@@ -50,13 +50,9 @@
 	  <AndroidKeyStore>True</AndroidKeyStore>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(Configuration)'=='Release'">
-		<AndroidKeyStore>true</AndroidKeyStore>
-		<AndroidSigningKeyStore>drylatex.keystore</AndroidSigningKeyStore>
-		<AndroidSigningKeyAlias>drylatex</AndroidSigningKeyAlias>
-		<AndroidSigningKeyPass>123456</AndroidSigningKeyPass>
-		<AndroidSigningStorePass>123456</AndroidSigningStorePass>
-	</PropertyGroup>
+	<!-- Release signing (keystore path + passwords) lives in signing.local.props, which is NOT committed to git.
+	     Copy signing.local.example.props to signing.local.props and fill it in. -->
+	<Import Project="signing.local.props" Condition="Exists('signing.local.props')" />
 	
 	<ItemGroup>
 		<!-- App Icon -->

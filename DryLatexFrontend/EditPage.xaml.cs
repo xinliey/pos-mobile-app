@@ -28,9 +28,33 @@ public partial class EditPage : ContentPage
        
     }
 
-    private async void saveprintbtn_Clicked(object sender, EventArgs e)
+    // lock all buttons while a request is running, so one tap = one save / one print / one delete
+    private async Task RunLocked(Func<Task> action)
     {
-        
+        saveprintbtn.IsEnabled = false;
+        saveeditbtn.IsEnabled = false;
+        Deletebtn.IsEnabled = false;
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            saveprintbtn.IsEnabled = true;
+            saveeditbtn.IsEnabled = true;
+            Deletebtn.IsEnabled = true;
+        }
+    }
+
+    private async void saveprintbtn_Clicked(object sender, EventArgs e) => await RunLocked(SaveAndPrint);
+
+    private async void saveeditbtn_Clicked(object sender, EventArgs e) => await RunLocked(SaveEdit);
+
+    private async void Deletebtn_Clicked(object sender, EventArgs e) => await RunLocked(DeleteBill);
+
+    private async Task SaveAndPrint()
+    {
+
         string name = NameInput.Text;
         string weightText = WeightInput.Text;
         string bucketText = BucketInput.Text;
@@ -95,7 +119,7 @@ public partial class EditPage : ContentPage
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
             var response = await client.PostAsync(
-                "http://192.168.1.147:5205/api/Print/EditDataAndPrint",
+                "http://192.168.1.181:5205/api/Print/EditDataAndPrint",
                 content);
 
             string result = await response.Content.ReadAsStringAsync();
@@ -117,7 +141,7 @@ public partial class EditPage : ContentPage
         }
     }
 
-    private async void saveeditbtn_Clicked(object sender, EventArgs e)
+    private async Task SaveEdit()
     {
         string name = NameInput.Text;
         string weightText = WeightInput.Text;
@@ -186,7 +210,7 @@ public partial class EditPage : ContentPage
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
             var response = await client.PostAsync(
-                "http://192.168.1.147:5205/api/Print/EditData",
+                "http://192.168.1.181:5205/api/Print/EditData",
                 content);
 
             string result = await response.Content.ReadAsStringAsync();
@@ -208,22 +232,24 @@ public partial class EditPage : ContentPage
         }
     }
 
-    private async void Deletebtn_Clicked(object sender, EventArgs e)
+    private async Task DeleteBill()
     {
         try
         {
             HttpClient client = new HttpClient();
-            var response = await client.DeleteAsync($"http://192.168.1.147:5205/api/Print/Delete/{bill.Id}");
+            var response = await client.DeleteAsync($"http://192.168.1.181:5205/api/Print/Delete/{bill.Id}");
             if (response.IsSuccessStatusCode)
             {
 
                 await DisplayAlert("Server Response", "ลบบิลสำเร็จ", "OK");
-               
+                await Navigation.PopAsync();
             }
+
             else
             {
                 await DisplayAlert("Error", $"Status: {response.StatusCode}\n\n", "OK");
             }
+
         }
         catch (Exception ex)
         {
