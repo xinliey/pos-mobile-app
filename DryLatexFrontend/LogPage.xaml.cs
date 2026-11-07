@@ -1,6 +1,7 @@
 namespace DryLatexApp;
 
-// "บันทึกปัญหา" tab: every problem shown on this device, newest first, with how to fix it (see ErrorLogBook)
+// "บันทึกปัญหา" tab: problems on this device that are not fixed yet, newest first, with how to fix them (see ErrorLogBook).
+// Problems that fix themselves drop off the list while it is open.
 public partial class LogPage : ContentPage
 {
     public LogPage()
@@ -11,8 +12,18 @@ public partial class LogPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        ErrorLogBook.Changed += OnLogChanged;
         ShowLog();
     }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        ErrorLogBook.Changed -= OnLogChanged;
+    }
+
+    // can come from the background problem check
+    private void OnLogChanged() => MainThread.BeginInvokeOnMainThread(ShowLog);
 
     private void ShowLog()
     {

@@ -29,6 +29,23 @@ When staff report a code + time, open that day's file and search for the code.
 `NET-` and `APP-` errors happen on the phone before anything reaches the server, so they are **not** in that file.
 The message box shows the time; for `APP-`/`NET-03` it also shows a short technical detail line for the creator.
 
+### The บันทึกปัญหา tab on the tablet
+
+Every problem shown on the tablet (except `INP-` typing mistakes) also goes into the **บันทึกปัญหา** tab
+(`errorlog.json` in the app's own folder). While it has problems, the tab title turns red with a count, e.g. **บันทึกปัญหา (2)**.
+
+Problems leave the list by themselves once the app sees they are gone, and the red count goes with them:
+
+| Codes | Cleared when |
+|---|---|
+| `NET-01`, `NET-02`, `DB-01`, `DB-02`, `SRV-03` | any call to the server works again |
+| `PRN-01`, `PRN-02`, `PRN-03` | a bill prints, or the server reports the printer online |
+| `DB-04` | the bill list is loaded again |
+| everything else (`NET-03`, `DB-03`, `DB-05`, `SRV-01`, `APP-01`) | only by pressing **ล้างบันทึก**, because a person has to look at it |
+
+So nobody has to press anything, the app re-checks server and printer problems every 20 seconds while they are in the list
+([DryLatexFrontend/ProblemWatcher.cs](DryLatexFrontend/ProblemWatcher.cs), using `GET api/Prices/today` and `GET api/Print/printer-status`).
+
 ---
 
 ## NET: phone ↔ server

@@ -11,7 +11,8 @@
         <Grid ColumnDefinitions="*,Auto">
             <VerticalStackLayout>
                 <Label Text="บันทึกปัญหา" FontSize="30" FontAttributes="Bold"/>
-                <Label Text="ปัญหาที่เกิดขึ้นในเครื่องนี้ และวิธีแก้  (ล่าสุดอยู่บนสุด)" FontSize="20" TextColor="Gray"/>
+                <Label Text="ปัญหาที่ยังไม่หายในเครื่องนี้ และวิธีแก้  (ล่าสุดอยู่บนสุด)" FontSize="20" TextColor="Gray"/>
+                <Label Text="ปัญหาเซิร์ฟเวอร์และเครื่องปริ้น จะหายจากรายการเองเมื่อกลับมาใช้ได้" FontSize="18" TextColor="Gray"/>
             </VerticalStackLayout>
             <Button Grid.Column="1"
                     Text="ล้างบันทึก"
@@ -40,7 +41,7 @@
 
         <Label Grid.Row="1"
                x:Name="EmptyLabel"
-               Text="ยังไม่มีปัญหาที่บันทึกไว้"
+               Text="ไม่มีปัญหาค้างอยู่"
                FontSize="22"
                TextColor="Gray"
                HorizontalOptions="Center"

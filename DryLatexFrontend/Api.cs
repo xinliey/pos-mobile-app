@@ -60,9 +60,16 @@ namespace DryLatexApp
             string body = await response.Content.ReadAsStringAsync(cts.Token);
 
             if (response.IsSuccessStatusCode)
+            {
+                // it worked, so problems this call depends on leave the "บันทึกปัญหา" log
+                ErrorLogBook.CallSucceeded(path);
                 return body;
+            }
 
-            throw new AppErrorException(ReadError(body, (int)response.StatusCode, $"{method} {path}"));
+            AppError error = ReadError(body, (int)response.StatusCode, $"{method} {path}");
+            if (error.Code != "NET-03")
+                ErrorLogBook.ServerReached();   // our server answered with its own message, so it can be reached
+            throw new AppErrorException(error);
         }
 
         // the server answers every error with { code, message, steps, note, contactCreator }
