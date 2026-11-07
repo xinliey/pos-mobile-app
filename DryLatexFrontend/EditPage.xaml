@@ -4,7 +4,8 @@
              x:Class="DryLatexApp.EditPage"
              Title="แก้ไขบิล">
     <ScrollView>
-        <VerticalStackLayout>
+        <!-- space on both sides so nothing sits right against the screen edge -->
+        <VerticalStackLayout Padding="50,10,50,40">
             <Button
      x:Name="Deletebtn"
      Text="ลบรายการนี้"

@@ -4,7 +4,8 @@
              x:Class="DryLatexApp.MainPage">
 
     <ScrollView>
-        <VerticalStackLayout Spacing="20">
+        <!-- space on both sides so nothing sits right against the screen edge -->
+        <VerticalStackLayout Spacing="20" Padding="50,20,50,40">
             <!-- today's price per type (opens the price popup); picking a type below fills in its price -->
             <HorizontalStackLayout Spacing="20" VerticalOptions="Center">
                 <Button x:Name="PriceBtn" Text="ราคายางวันนี้" FontSize="20" Clicked="PriceBtn_Clicked"/>
