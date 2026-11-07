@@ -26,26 +26,26 @@
 
                     <!-- totals per type -->
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="15">
-                        <Frame BorderColor="Gray" Padding="15">
+                        <Border Stroke="Gray" StrokeShape="RoundRectangle 8" Padding="15">
                             <VerticalStackLayout Spacing="5">
                                 <Label Text="ขี้ยาง" FontSize="25" FontAttributes="Bold"/>
                                 <Label x:Name="NormalCountLabel" FontSize="20"/>
                                 <Label x:Name="NormalWeightLabel" FontSize="20"/>
                                 <Label x:Name="NormalAmountLabel" FontSize="25" FontAttributes="Bold"/>
                             </VerticalStackLayout>
-                        </Frame>
-                        <Frame Grid.Column="1" BorderColor="Gray" Padding="15">
+                        </Border>
+                        <Border Grid.Column="1" Stroke="Gray" StrokeShape="RoundRectangle 8" Padding="15">
                             <VerticalStackLayout Spacing="5">
                                 <Label Text="ยางแผ่น" FontSize="25" FontAttributes="Bold"/>
                                 <Label x:Name="SheetCountLabel" FontSize="20"/>
                                 <Label x:Name="SheetWeightLabel" FontSize="20"/>
                                 <Label x:Name="SheetAmountLabel" FontSize="25" FontAttributes="Bold"/>
                             </VerticalStackLayout>
-                        </Frame>
+                        </Border>
                     </Grid>
 
                     <!-- grand total -->
-                    <Frame BorderColor="Gray" Padding="15">
+                    <Border Stroke="Gray" StrokeShape="RoundRectangle 8" Padding="15">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                             <VerticalStackLayout>
                                 <Label Text="รวมทั้งหมด" FontSize="25" FontAttributes="Bold"/>
@@ -57,7 +57,7 @@
                                    FontAttributes="Bold"
                                    VerticalOptions="Center"/>
                         </Grid>
-                    </Frame>
+                    </Border>
 
                     <Label Text="รายการบิลวันนี้" FontSize="25" FontAttributes="Bold" Margin="0,10,0,0"/>
                     <Label x:Name="EmptyLabel"

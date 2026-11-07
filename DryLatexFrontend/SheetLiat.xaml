@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:DryLatexApp"
              x:Class="DryLatexApp.SheetLiat"
              Title="แก้ไขบิล">
     <!-- Grid, not VerticalStackLayout: a stack gives the list unlimited height, so it never scrolls
@@ -19,8 +20,8 @@
                 SelectionChanged="BillCollection_SelectionChanged_1">
 
         <CollectionView.ItemTemplate>
-            <DataTemplate>
-                    <Frame Margin="10" Padding="10" BorderColor="Gray" InputTransparent="True">
+            <DataTemplate x:DataType="local:Bill">
+                    <Border Margin="10" Padding="10" Stroke="Gray" StrokeShape="RoundRectangle 8" InputTransparent="True">
                     <VerticalStackLayout>
 
                         <Label Text="{Binding Name}" FontSize="25"/>
@@ -38,7 +39,7 @@
                         </HorizontalStackLayout>
 
                     </VerticalStackLayout>
-                </Frame>
+                </Border>
             </DataTemplate>
         </CollectionView.ItemTemplate>
 

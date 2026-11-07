@@ -15,12 +15,23 @@
 
         private async void OnCounterClicked(object sender, EventArgs e)
         {
+            // check the form before locking the button, so a typing mistake doesn't show "กำลังปริ้น..."
+            // (same checks and INP-xx codes as the server, so mistakes show up before anything is sent)
+            AppError? inputError = BillInput.Check(WeightInput.Text, BucketInput.Text, DeductInput.Text, PriceInput.Text,
+                out BillNumbers numbers);
+            if (inputError != null)
+            {
+                await ErrorDialog.ShowAsync(this, inputError);
+                return;
+            }
+
             // lock the button until the server answers, so a double tap can't save and print the bill twice
+            // (nothing is awaited between the check above and here, so a second tap can't slip in)
             CounterBtn.IsEnabled = false;
             CounterBtn.Text = "กำลังปริ้น...";
             try
             {
-                await SendBill();
+                await SendBill(numbers);
             }
             finally
             {
@@ -29,7 +40,7 @@
             }
         }
 
-        private async Task SendBill()
+        private async Task SendBill(BillNumbers numbers)
         {
             int isSheet = 0;
             string name = NameInput.Text;
@@ -45,15 +56,6 @@
             if (string.IsNullOrWhiteSpace(name))
             {
                 name = "ลูกค้า";
-            }
-
-            // same checks (and INP-xx codes) as the server, so mistakes show up before anything is sent
-            AppError? inputError = BillInput.Check(WeightInput.Text, BucketInput.Text, DeductInput.Text, PriceInput.Text,
-                out BillNumbers numbers);
-            if (inputError != null)
-            {
-                await ErrorDialog.ShowAsync(this, inputError);
-                return;
             }
 
             //after data confirmation
@@ -72,7 +74,7 @@
             try
             {
                 await Api.PostAsync("api/print", data, Api.PrintTimeout);
-                await DisplayAlert("สำเร็จ", "ปริ้นใบเสร็จและบันทึกบิลแล้ว", "ตกลง");
+                await DisplayAlertAsync("สำเร็จ", "ปริ้นใบเสร็จและบันทึกบิลแล้ว", "ตกลง");
                 ResetPage(); //reset the whole page blank after save data
             }
             catch (Exception ex)

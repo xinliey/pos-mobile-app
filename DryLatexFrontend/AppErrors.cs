@@ -152,7 +152,7 @@ namespace DryLatexApp
             string title = isInputError ? $"ข้อมูลไม่ถูกต้อง [{error.Code}]" : $"เกิดข้อผิดพลาด [{error.Code}]";
             try
             {
-                await page.DisplayAlert(title, text.ToString(), "ตกลง");
+                await page.DisplayAlertAsync(title, text.ToString(), "ตกลง");
             }
             catch (Exception ex)
             {

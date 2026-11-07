@@ -89,7 +89,7 @@ public partial class EditPage : ContentPage
         try
         {
             TotalInput.Text = await Api.PostAsync("api/Print/EditDataAndPrint", data, Api.PrintTimeout);
-            await DisplayAlert("สำเร็จ", "บันทึกการแก้ไขและปริ้นใบเสร็จแล้ว", "ตกลง");
+            await DisplayAlertAsync("สำเร็จ", "บันทึกการแก้ไขและปริ้นใบเสร็จแล้ว", "ตกลง");
         }
         catch (Exception ex)
         {
@@ -106,7 +106,7 @@ public partial class EditPage : ContentPage
         try
         {
             TotalInput.Text = await Api.PostAsync("api/Print/EditData", data);
-            await DisplayAlert("สำเร็จ", "บันทึกสำเร็จ", "ตกลง");
+            await DisplayAlertAsync("สำเร็จ", "บันทึกสำเร็จ", "ตกลง");
         }
         catch (Exception ex)
         {
@@ -116,7 +116,7 @@ public partial class EditPage : ContentPage
 
     private async Task DeleteBill()
     {
-        bool confirmed = await DisplayAlert("ยืนยันการลบ",
+        bool confirmed = await DisplayAlertAsync("ยืนยันการลบ",
             $"ลบบิลของ {bill.Name} ใช่หรือไม่?\nลบแล้วกู้คืนไม่ได้", "ลบ", "ยกเลิก");
         if (!confirmed)
             return;
@@ -124,7 +124,7 @@ public partial class EditPage : ContentPage
         try
         {
             await Api.DeleteAsync($"api/Print/Delete/{bill.Id}");
-            await DisplayAlert("สำเร็จ", "ลบบิลสำเร็จ", "ตกลง");
+            await DisplayAlertAsync("สำเร็จ", "ลบบิลสำเร็จ", "ตกลง");
             await Navigation.PopAsync();
         }
         catch (Exception ex)
