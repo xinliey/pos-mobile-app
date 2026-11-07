@@ -22,46 +22,73 @@ public partial class PricePage : ContentPage
                 ? $"ราคาตั้งต้นจากวันที่ {PriceBook.DayText(prices.BasedOn)}  แก้ราคาที่เปลี่ยน หรือกดบันทึกเพื่อใช้ราคาเดิม"
                 : "ยังไม่มีราคาของวันก่อน กรอกราคาของแต่ละชนิดแล้วกดบันทึก";
 
-        foreach (string type in BillInput.PriceTypes)
-            AddRow(type, prices.Prices.FirstOrDefault(p => p.LatexType == type));
+        // a landscape tablet (wider than 1000) gets two columns so every type fits without scrolling
+        DisplayInfo screen = DeviceDisplay.MainDisplayInfo;
+        double screenWidth = screen.Width / screen.Density;
+        double screenHeight = screen.Height / screen.Density;
+        int columns = screenWidth >= 1000 ? 2 : 1;
+        int rowsPerColumn = (BillInput.PriceTypes.Length + columns - 1) / columns;
+        RowsScroll.MaximumHeightRequest = Math.Max(300, screenHeight - 260);
+
+        for (int c = 0; c < columns; c++)
+            PriceGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        for (int r = 0; r < rowsPerColumn; r++)
+            PriceGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+
+        // down the first column, then down the second (จอก..., ก้อน... on the left; the rest on the right)
+        for (int i = 0; i < BillInput.PriceTypes.Length; i++)
+        {
+            string type = BillInput.PriceTypes[i];
+            PriceGrid.Add(PriceCell(type, prices.Prices.FirstOrDefault(p => p.LatexType == type)), i / rowsPerColumn, i % rowsPerColumn);
+        }
     }
 
-    // type | price box | first price + "changed at" note (only when changed today)
-    private void AddRow(string type, PriceItem? item)
+    // type | price box | บาท, with the first price + "changed at" note underneath (only when changed today)
+    private Grid PriceCell(string type, PriceItem? item)
     {
+        // big numbers: this is read and typed at the start of every day
         var entry = new Entry
         {
             Text = item?.Price is decimal price ? PriceBook.Text(price) : "",
             Placeholder = "ราคา",
             Keyboard = Keyboard.Numeric,
-            FontSize = 22,
+            FontSize = 36,
+            FontAttributes = FontAttributes.Bold,
+            HorizontalTextAlignment = TextAlignment.End,
         };
         entries[type] = entry;
 
-        var note = new Label
-        {
-            FontSize = 16,
-            TextColor = Colors.Gray,
-            VerticalOptions = LayoutOptions.Center,
-            Text = item?.Remark != null && item.FirstPrice is decimal first
-                ? $"ราคาแรก {PriceBook.Text(first)} · {item.Remark}"
-                : "",
-        };
-
-        var row = new Grid
+        var cell = new Grid
         {
             ColumnSpacing = 15,
             ColumnDefinitions =
             {
-                new ColumnDefinition(new GridLength(2, GridUnitType.Star)),
-                new ColumnDefinition(new GridLength(2, GridUnitType.Star)),
-                new ColumnDefinition(new GridLength(3, GridUnitType.Star)),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(new GridLength(180)),
+                new ColumnDefinition(GridLength.Auto),
+            },
+            RowDefinitions =
+            {
+                new RowDefinition(GridLength.Auto),
+                new RowDefinition(GridLength.Auto),
             },
         };
-        row.Add(new Label { Text = type, FontSize = 22, VerticalOptions = LayoutOptions.Center }, 0);
-        row.Add(entry, 1);
-        row.Add(note, 2);
-        PriceRows.Children.Add(row);
+        cell.Add(new Label { Text = type, FontSize = 30, VerticalOptions = LayoutOptions.Center }, 0, 0);
+        cell.Add(entry, 1, 0);
+        cell.Add(new Label { Text = "บาท", FontSize = 26, TextColor = Colors.Gray, VerticalOptions = LayoutOptions.Center }, 2, 0);
+
+        if (item?.Remark != null && item.FirstPrice is decimal first)
+        {
+            var note = new Label
+            {
+                Text = $"ราคาแรก {PriceBook.Text(first)} · {item.Remark}",
+                FontSize = 18,
+                TextColor = Colors.Gray,
+            };
+            cell.Add(note, 0, 1);
+            Grid.SetColumnSpan(note, 3);
+        }
+        return cell;
     }
 
     private async void SaveBtn_Clicked(object? sender, EventArgs e)

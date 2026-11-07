@@ -21,24 +21,20 @@
 
         <CollectionView.ItemTemplate>
             <DataTemplate x:DataType="local:Bill">
-                    <Border Margin="10" Padding="10" Stroke="Gray" StrokeShape="RoundRectangle 8" InputTransparent="True">
-                    <VerticalStackLayout>
+                <!-- two columns: label | value, so every value starts at the same place (same as the ขี้ยาง list) -->
+                <Border Margin="10,6" Padding="20,12" Stroke="Gray" StrokeShape="RoundRectangle 8" InputTransparent="True">
+                    <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="20" RowSpacing="4">
+                        <Label Grid.ColumnSpan="2" Text="{Binding Name}" FontSize="27" FontAttributes="Bold" Margin="0,0,0,6"/>
 
-                        <Label Text="{Binding Name}" FontSize="25"/>
-                        <HorizontalStackLayout Spacing=" 20">
-                            <Label Text="น้ำหนัก      :" FontSize="25" />
-                            <Label Text="{Binding TotalWeight}" FontSize="25" />
-                        </HorizontalStackLayout>
-                        <HorizontalStackLayout Spacing="20">
-                            <Label Text="ราคา         :     " FontSize="25"/>
-                            <Label Text="{Binding Price}" FontSize="25" />
-                        </HorizontalStackLayout>
-                        <HorizontalStackLayout Spacing="20">
-                            <Label Text="ทั้งหมด      :     " FontSize="25"/>
-                            <Label Text="{Binding Total}" FontSize="25"/>
-                        </HorizontalStackLayout>
+                        <Label Grid.Row="1" Text="น้ำหนัก" FontSize="25" TextColor="Gray"/>
+                        <Label Grid.Row="1" Grid.Column="1" Text="{Binding WeightText}" FontSize="25"/>
 
-                    </VerticalStackLayout>
+                        <Label Grid.Row="2" Text="ราคา" FontSize="25" TextColor="Gray"/>
+                        <Label Grid.Row="2" Grid.Column="1" Text="{Binding PriceText}" FontSize="25"/>
+
+                        <Label Grid.Row="3" Text="ทั้งหมด" FontSize="25" TextColor="Gray"/>
+                        <Label Grid.Row="3" Grid.Column="1" Text="{Binding TotalText}" FontSize="25" FontAttributes="Bold"/>
+                    </Grid>
                 </Border>
             </DataTemplate>
         </CollectionView.ItemTemplate>

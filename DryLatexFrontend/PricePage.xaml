@@ -5,35 +5,42 @@
              Title="ราคายางวันนี้"
              BackgroundColor="#99000000">
 
-    <!-- shown as a popup over the bill page; rows are added by PricePage.xaml.cs -->
+    <!-- shown as a popup over the bill page; the price rows are added by PricePage.xaml.cs -->
     <Border BackgroundColor="White"
             Stroke="Gray"
             StrokeShape="RoundRectangle 12"
             Padding="25"
             Margin="20"
-            WidthRequest="1000"
+            WidthRequest="1200"
             HorizontalOptions="Center"
             VerticalOptions="Center">
         <VerticalStackLayout Spacing="15">
-            <Label x:Name="TitleLabel" FontSize="30" FontAttributes="Bold"/>
-            <Label x:Name="HintLabel" FontSize="20" TextColor="Gray"/>
 
-            <ScrollView MaximumHeightRequest="1000">
-                <VerticalStackLayout x:Name="PriceRows" Spacing="8"/>
-            </ScrollView>
-
-            <HorizontalStackLayout Spacing="15" HorizontalOptions="End">
-                <Button x:Name="CloseBtn"
+            <!-- buttons next to the title, so they can never be pushed off the bottom of the screen -->
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="20">
+                <Label x:Name="TitleLabel" FontSize="36" FontAttributes="Bold" VerticalOptions="Center"/>
+                <Button Grid.Column="1"
+                        x:Name="CloseBtn"
                         Text="ปิด"
-                        FontSize="22"
+                        FontSize="28"
+                        Padding="30,10"
                         BackgroundColor="LightGray"
                         TextColor="Black"
                         Clicked="CloseBtn_Clicked"/>
-                <Button x:Name="SaveBtn"
+                <Button Grid.Column="2"
+                        x:Name="SaveBtn"
                         Text="บันทึกราคา"
-                        FontSize="22"
+                        FontSize="28"
+                        Padding="30,10"
                         Clicked="SaveBtn_Clicked"/>
-            </HorizontalStackLayout>
+            </Grid>
+
+            <Label x:Name="HintLabel" FontSize="24" TextColor="Gray"/>
+
+            <!-- two columns of types on a tablet (all 9 fit), one column that scrolls on a narrow screen -->
+            <ScrollView x:Name="RowsScroll">
+                <Grid x:Name="PriceGrid" ColumnSpacing="50" RowSpacing="4"/>
+            </ScrollView>
         </VerticalStackLayout>
     </Border>
 </ContentPage>
