@@ -62,3 +62,6 @@ appsettings.Local.json
 *.keystore
 *.jks
 signing.local.props
+
+# built server (made by build-server.bat); it contains appsettings.Local.json
+/server/
