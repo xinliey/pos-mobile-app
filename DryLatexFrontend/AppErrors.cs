@@ -139,6 +139,10 @@ namespace DryLatexApp
             bool isInputError = error.Code.StartsWith("INP");
             string[] steps = error.Steps ?? Array.Empty<string>();
 
+            // keep it in the "บันทึกปัญหา" tab (typing mistakes are fixed on the spot, so they're left out)
+            if (!isInputError)
+                ErrorLogBook.Add(error);
+
             var text = new StringBuilder(error.Message);
             if (!string.IsNullOrWhiteSpace(error.Note))
                 text.Append("\n\n").Append(error.Note);

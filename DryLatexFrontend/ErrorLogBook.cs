@@ -1,0 +1,136 @@
+using System.Diagnostics;
+using System.Text.Json;
+
+namespace DryLatexApp
+{
+    // one problem in the "บันทึกปัญหา" tab
+    public class LogEntry
+    {
+        public DateTime Time { get; set; }
+        public string Code { get; set; } = "";
+        public string Message { get; set; } = "";
+        public string? Note { get; set; }
+        public string[] Steps { get; set; } = Array.Empty<string>();
+        public bool ContactCreator { get; set; }
+        public int Count { get; set; } = 1;      // the same problem happening again right after is counted, not repeated
+
+        // ready-made text for the log tab
+        public string HeaderText => $"{Time:dd/MM/yyyy HH:mm}   รหัส {Code}" + (Count > 1 ? $"   (เกิด {Count} ครั้ง)" : "");
+
+        public string FixText
+        {
+            get
+            {
+                if (Steps.Length == 0)
+                    return "";
+                return "วิธีแก้:\n" + string.Join("\n", Steps.Select((s, i) => $"{i + 1}. {s}"));
+            }
+        }
+
+        public bool HasNote => !string.IsNullOrWhiteSpace(Note);
+        public bool HasFix => Steps.Length > 0;
+
+        public string ContactText => ContactCreator
+            ? $"แก้เองไม่ได้ ต้องให้ผู้พัฒนาแก้ แจ้งรหัส {Code}"
+            : $"ทำตามแล้วยังไม่หาย ติดต่อผู้พัฒนา แจ้งรหัส {Code}";
+
+        public Color ContactColor => ContactCreator ? Colors.Red : Colors.Gray;
+    }
+
+    // Every problem shown on this device (except typing mistakes), saved in the app's own folder
+    // so it is still there after the app is closed. Newest first, last 200 kept.
+    public static class ErrorLogBook
+    {
+        private const int Keep = 200;
+        private static readonly object fileLock = new object();
+        private static readonly string path = Path.Combine(FileSystem.AppDataDirectory, "errorlog.json");
+        private static List<LogEntry>? entries;
+
+        public static List<LogEntry> Entries
+        {
+            get
+            {
+                lock (fileLock)
+                {
+                    entries ??= Load();
+                    return entries.ToList();
+                }
+            }
+        }
+
+        public static void Add(AppError error)
+        {
+            try
+            {
+                lock (fileLock)
+                {
+                    entries ??= Load();
+                    LogEntry? last = entries.FirstOrDefault();
+                    // e.g. the server is off and every tab says NET-01: one line "เกิด 5 ครั้ง" instead of five
+                    if (last != null && last.Code == error.Code && last.Message == error.Message
+                        && DateTime.Now - last.Time < TimeSpan.FromMinutes(30))
+                    {
+                        last.Count++;
+                        last.Time = DateTime.Now;
+                        last.Note = error.Note;
+                    }
+                    else
+                    {
+                        entries.Insert(0, new LogEntry
+                        {
+                            Time = DateTime.Now,
+                            Code = error.Code,
+                            Message = error.Message,
+                            Note = error.Note,
+                            Steps = error.Steps ?? Array.Empty<string>(),
+                            ContactCreator = error.ContactCreator,
+                        });
+                        if (entries.Count > Keep)
+                            entries.RemoveRange(Keep, entries.Count - Keep);
+                    }
+                    Save();
+                }
+            }
+            catch (Exception ex)
+            {
+                // the log must never break the app
+                Debug.WriteLine($"Could not log {error.Code}: {ex}");
+            }
+        }
+
+        public static void Clear()
+        {
+            lock (fileLock)
+            {
+                entries = new List<LogEntry>();
+                Save();
+            }
+        }
+
+        private static List<LogEntry> Load()
+        {
+            try
+            {
+                if (File.Exists(path))
+                    return JsonSerializer.Deserialize<List<LogEntry>>(File.ReadAllText(path)) ?? new List<LogEntry>();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Could not read the error log: {ex}");
+            }
+            return new List<LogEntry>();
+        }
+
+        private static void Save()
+        {
+            try
+            {
+                File.WriteAllText(path, JsonSerializer.Serialize(entries));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Could not save the error log: {ex}");
+            }
+        }
+    }
+}

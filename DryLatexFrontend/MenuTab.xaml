@@ -18,6 +18,7 @@
         </x:Arguments>
     </NavigationPage>
     <local:HistoryPage Title="ประวัติบิล"/>
+    <local:LogPage Title="บันทึกปัญหา"/>
    
 
 

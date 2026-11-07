@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:DryLatexApp"
+             x:Class="DryLatexApp.LogPage"
+             Title="บันทึกปัญหา">
+
+    <!-- Grid, not a stack: the list gets the rest of the screen and scrolls -->
+    <Grid RowDefinitions="Auto,*" Padding="15" RowSpacing="10">
+
+        <Grid ColumnDefinitions="*,Auto">
+            <VerticalStackLayout>
+                <Label Text="บันทึกปัญหา" FontSize="30" FontAttributes="Bold"/>
+                <Label Text="ปัญหาที่เกิดขึ้นในเครื่องนี้ และวิธีแก้  (ล่าสุดอยู่บนสุด)" FontSize="20" TextColor="Gray"/>
+            </VerticalStackLayout>
+            <Button Grid.Column="1"
+                    Text="ล้างบันทึก"
+                    FontSize="20"
+                    VerticalOptions="Center"
+                    BackgroundColor="LightGray"
+                    TextColor="Black"
+                    Clicked="ClearBtn_Clicked"/>
+        </Grid>
+
+        <CollectionView Grid.Row="1" x:Name="LogView" SelectionMode="None">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="local:LogEntry">
+                    <Border Margin="0,6" Padding="20,12" Stroke="Gray" StrokeShape="RoundRectangle 8">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{Binding HeaderText}" FontSize="18" TextColor="Gray"/>
+                            <Label Text="{Binding Message}" FontSize="25" FontAttributes="Bold"/>
+                            <Label Text="{Binding Note}" FontSize="20" IsVisible="{Binding HasNote}"/>
+                            <Label Text="{Binding FixText}" FontSize="22" IsVisible="{Binding HasFix}"/>
+                            <Label Text="{Binding ContactText}" FontSize="18" TextColor="{Binding ContactColor}"/>
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Label Grid.Row="1"
+               x:Name="EmptyLabel"
+               Text="ยังไม่มีปัญหาที่บันทึกไว้"
+               FontSize="22"
+               TextColor="Gray"
+               HorizontalOptions="Center"
+               VerticalOptions="Start"
+               Margin="0,30"
+               IsVisible="False"
+               InputTransparent="True"/>
+    </Grid>
+</ContentPage>
