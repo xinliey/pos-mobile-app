@@ -96,6 +96,14 @@ namespace DryLatexApp
             "น้ำหนักหลังหักเหลือ 0 หรือติดลบ",
             new[] { "ตรวจดูว่า หักถัง/เข่ง + หัก รวมกันน้อยกว่าน้ำหนัก" }, false);
 
+        public static AppError InvalidDryLatexType => new("INP-08",
+            "ยังไม่ได้เลือกชนิดขี้ยาง",
+            new[] { "เลือกชนิดขี้ยาง เช่น จอกขาว, ก้อนแห้ง หรือ เส้นขาว" }, false);
+
+        public static AppError InvalidDateRange => new("INP-09",
+            "ช่วงวันที่ไม่ถูกต้อง",
+            new[] { "วันเริ่มต้องไม่เกินวันสุดท้าย", "เลือกช่วงไม่เกิน 1 ปี" }, false);
+
         // which code an exception from a server call means
         public static AppError FromException(Exception ex)
         {

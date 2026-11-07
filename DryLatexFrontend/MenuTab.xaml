@@ -17,6 +17,7 @@
             <local:SheetLiat />
         </x:Arguments>
     </NavigationPage>
+    <local:HistoryPage Title="ประวัติบิล"/>
    
 
 

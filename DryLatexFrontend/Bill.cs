@@ -13,6 +13,10 @@
         public string Total { get; set; }
         public string Divide { get; set; }
         public int Type { get; set; }
+        // ยางเส้น / ยางขาว / ยางจอก for ขี้ยาง, empty for ยางแผ่น and for bills saved before it was recorded
+        public string? DryLatexType { get; set; }
+
+        public string DryLatexTypeText => string.IsNullOrWhiteSpace(DryLatexType) ? "ไม่ระบุ" : DryLatexType;
       
     }
 }

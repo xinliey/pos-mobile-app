@@ -1,0 +1,122 @@
+namespace DryLatexApp;
+
+// Popup to set today's price of every type of rubber.
+// At the start of the day it is pre-filled with the last day's prices: change what's different, or just save.
+// Opened again later, it changes today's prices; the server keeps the first price and notes the time of each change.
+public partial class PricePage : ContentPage
+{
+    private readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>();
+    private readonly TaskCompletionSource<bool> closed = new TaskCompletionSource<bool>();
+
+    // true when the prices were saved, false when the page was closed without saving
+    public Task<bool> Closed => closed.Task;
+
+    public PricePage(DailyPrices prices)
+    {
+        InitializeComponent();
+
+        TitleLabel.Text = $"ราคายางวันที่ {PriceBook.DayText(prices.Date)}";
+        HintLabel.Text = prices.IsSet
+            ? "แก้ราคาที่เปลี่ยนแล้วกดบันทึก ระบบจะเก็บราคาแรกไว้และบันทึกเวลาที่แก้"
+            : prices.BasedOn != null
+                ? $"ราคาตั้งต้นจากวันที่ {PriceBook.DayText(prices.BasedOn)}  แก้ราคาที่เปลี่ยน หรือกดบันทึกเพื่อใช้ราคาเดิม"
+                : "ยังไม่มีราคาของวันก่อน กรอกราคาของแต่ละชนิดแล้วกดบันทึก";
+
+        foreach (string type in BillInput.PriceTypes)
+            AddRow(type, prices.Prices.FirstOrDefault(p => p.LatexType == type));
+    }
+
+    // type | price box | first price + "changed at" note (only when changed today)
+    private void AddRow(string type, PriceItem? item)
+    {
+        var entry = new Entry
+        {
+            Text = item?.Price is decimal price ? PriceBook.Text(price) : "",
+            Placeholder = "ราคา",
+            Keyboard = Keyboard.Numeric,
+            FontSize = 22,
+        };
+        entries[type] = entry;
+
+        var note = new Label
+        {
+            FontSize = 16,
+            TextColor = Colors.Gray,
+            VerticalOptions = LayoutOptions.Center,
+            Text = item?.Remark != null && item.FirstPrice is decimal first
+                ? $"ราคาแรก {PriceBook.Text(first)} · {item.Remark}"
+                : "",
+        };
+
+        var row = new Grid
+        {
+            ColumnSpacing = 15,
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(new GridLength(2, GridUnitType.Star)),
+                new ColumnDefinition(new GridLength(2, GridUnitType.Star)),
+                new ColumnDefinition(new GridLength(3, GridUnitType.Star)),
+            },
+        };
+        row.Add(new Label { Text = type, FontSize = 22, VerticalOptions = LayoutOptions.Center }, 0);
+        row.Add(entry, 1);
+        row.Add(note, 2);
+        PriceRows.Children.Add(row);
+    }
+
+    private async void SaveBtn_Clicked(object? sender, EventArgs e)
+    {
+        // check every box before sending anything (same INP-04 as a wrong price on a bill)
+        var items = new List<PriceItem>();
+        foreach (string type in BillInput.PriceTypes)
+        {
+            if (!BillInput.TryReadPrice(entries[type].Text, out decimal? price))
+            {
+                AppError error = AppErrors.InvalidPrice;
+                error.Note = $"ชนิด: {type}";
+                await ErrorDialog.ShowAsync(this, error);
+                return;
+            }
+            items.Add(new PriceItem { LatexType = type, Price = price });
+        }
+
+        SaveBtn.IsEnabled = false;
+        CloseBtn.IsEnabled = false;
+        // async void: any exception that escapes here closes the app, so catch everything
+        try
+        {
+            await PriceBook.SaveAsync(items);
+            closed.TrySetResult(true);
+            await Navigation.PopModalAsync();
+        }
+        catch (Exception ex)
+        {
+            await ErrorDialog.ShowAsync(this, ex);
+        }
+        finally
+        {
+            SaveBtn.IsEnabled = true;
+            CloseBtn.IsEnabled = true;
+        }
+    }
+
+    private async void CloseBtn_Clicked(object? sender, EventArgs e)
+    {
+        closed.TrySetResult(false);
+        try
+        {
+            await Navigation.PopModalAsync();
+        }
+        catch (Exception ex)
+        {
+            await ErrorDialog.ShowAsync(this, ex);
+        }
+    }
+
+    // Android back button: same as ปิด
+    protected override bool OnBackButtonPressed()
+    {
+        closed.TrySetResult(false);
+        return base.OnBackButtonPressed();
+    }
+}

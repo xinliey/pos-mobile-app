@@ -12,6 +12,8 @@
         public string Total { get; set; }
         public string Divide { get; set; }
         public int Type { get; set; }
+        // ยางเส้น / ยางขาว / ยางจอก for ขี้ยาง bills (Type 0), empty for ยางแผ่น
+        public string? DryLatexType { get; set; }
       
     }
 }

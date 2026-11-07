@@ -5,12 +5,106 @@
         int count;
         string selectedCategory;
         string color;
+        string? askedForDate;     // the start-of-day price page opens once per day (per app start)
+        string? autoFilledPrice;  // what FillPrice last wrote, so a typed price is told apart from it
+        bool checkingPrices;
+
         public MainPage()
         {
             InitializeComponent();
+            DryLatexTypePicker.ItemsSource = BillInput.DryLatexTypes;
             Dividened.SelectedIndex = 0;
             LatexType.SelectedIndex = 0;
         }
+
+        protected override async void OnAppearing()
+        {
+            base.OnAppearing();
+            if (checkingPrices)
+                return;
+            checkingPrices = true;
+
+            // async void: any exception that escapes here closes the app, so catch everything
+            try
+            {
+                DailyPrices prices = await PriceBook.LoadAsync();
+                ShowPriceStatus();
+                if (!prices.IsSet && askedForDate != prices.Date)
+                {
+                    // start of the day: nobody has set today's prices yet (on any phone)
+                    askedForDate = prices.Date;
+                    await OpenPricePage();
+                }
+                else if (string.IsNullOrWhiteSpace(PriceInput.Text))
+                {
+                    FillPrice();
+                }
+            }
+            catch (Exception ex)
+            {
+                await ErrorDialog.ShowAsync(this, ex);
+            }
+            finally
+            {
+                checkingPrices = false;
+            }
+        }
+
+        private async void PriceBtn_Clicked(object sender, EventArgs e)
+        {
+            // async void: any exception that escapes here closes the app, so catch everything
+            try
+            {
+                await PriceBook.LoadAsync();   // latest, maybe changed on another phone
+                await OpenPricePage();
+            }
+            catch (Exception ex)
+            {
+                await ErrorDialog.ShowAsync(this, ex);
+            }
+        }
+
+        private async Task OpenPricePage()
+        {
+            var page = new PricePage(PriceBook.Today!);
+            await Navigation.PushModalAsync(page);
+            if (await page.Closed)
+            {
+                ShowPriceStatus();
+                FillPrice();   // the new price of the type that's already picked
+            }
+        }
+
+        private void ShowPriceStatus()
+        {
+            DailyPrices? prices = PriceBook.Today;
+            if (prices == null)
+                return;
+            PriceStatusLabel.Text = prices.IsSet
+                ? $"ตั้งราคาวันที่ {PriceBook.DayText(prices.Date)} แล้ว"
+                : "ยังไม่ได้ตั้งราคาวันนี้";
+            PriceStatusLabel.TextColor = prices.IsSet ? Colors.Green : Colors.OrangeRed;
+        }
+
+        // puts today's price of the picked type in the price box; it can still be typed over
+        private void FillPrice()
+        {
+            string? type = SelectedType() == 1 ? BillInput.Sheet : SelectedDryLatexType();
+            decimal? price = type == null ? null : PriceBook.PriceOf(type);
+            if (price != null)
+            {
+                autoFilledPrice = PriceBook.Text(price.Value);
+                PriceInput.Text = autoFilledPrice;
+            }
+            else if (PriceInput.Text == autoFilledPrice)
+            {
+                // no price for the new type: don't leave the previous type's price in the box
+                PriceInput.Text = null;
+                autoFilledPrice = null;
+            }
+        }
+
+        private void DryLatexTypePicker_SelectedIndexChanged(object sender, EventArgs e) => FillPrice();
 
 
         private async void OnCounterClicked(object sender, EventArgs e)
@@ -18,7 +112,8 @@
             // check the form before locking the button, so a typing mistake doesn't show "กำลังปริ้น..."
             // (same checks and INP-xx codes as the server, so mistakes show up before anything is sent)
             AppError? inputError = BillInput.Check(WeightInput.Text, BucketInput.Text, DeductInput.Text, PriceInput.Text,
-                out BillNumbers numbers);
+                out BillNumbers numbers)
+                ?? BillInput.CheckDryLatexType(SelectedType(), SelectedDryLatexType());
             if (inputError != null)
             {
                 await ErrorDialog.ShowAsync(this, inputError);
@@ -40,19 +135,26 @@
             }
         }
 
+        // 0 = ขี้ยาง, 1 = ยางแผ่น
+        private int SelectedType() => LatexType.SelectedItem?.ToString() == "ยางแผ่น" ? 1 : 0;
+
+        // จอกขาว, ก้อนแห้ง, ... or null for ยางแผ่น (and when nothing is picked yet)
+        private string? SelectedDryLatexType() => SelectedType() == 0 ? DryLatexTypePicker.SelectedItem?.ToString() : null;
+
+        private void LatexType_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            // ยางแผ่น has no kind, so hide the picker for it
+            DryLatexTypeRow.IsVisible = SelectedType() == 0;
+            FillPrice();
+        }
+
         private async Task SendBill(BillNumbers numbers)
         {
-            int isSheet = 0;
+            int isSheet = SelectedType();
             string name = NameInput.Text;
             string divideText = Dividened.SelectedItem?.ToString() ?? "ไม่แบ่ง"; //default to no dividened
-            string typeText = LatexType.SelectedItem?.ToString() ?? "ขี้ยาง";
             // Default name if empty
 
-            if (typeText == "ยางแผ่น")
-            {
-                //change from default
-                isSheet = 1;
-            }
             if (string.IsNullOrWhiteSpace(name))
             {
                 name = "ลูกค้า";
@@ -68,7 +170,8 @@
                 Price = numbers.Price,
                 Total = "",
                 Divide = divideText,
-                Type = isSheet
+                Type = isSheet,
+                DryLatexType = SelectedDryLatexType()
             };
 
             try
@@ -96,6 +199,7 @@
             BucketInput.Text = null;
             DeductInput.Text = null;
             PriceInput.Text = null;
+            FillPrice();   // the kind stays picked, so the next bill starts with its price
 
         }
     }

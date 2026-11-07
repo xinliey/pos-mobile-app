@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:DryLatexApp"
+             x:Class="DryLatexApp.HistoryPage"
+             Title="ประวัติบิล">
+
+    <!-- Grid, not a stack: the bill list gets the rest of the screen and scrolls -->
+    <Grid RowDefinitions="Auto,*" Padding="15" RowSpacing="15">
+
+        <!-- top: choose the days and search on the left, totals of what's shown on the right -->
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="20">
+
+            <VerticalStackLayout Spacing="10">
+                <Label Text="ประวัติบิล" FontSize="30" FontAttributes="Bold"/>
+
+                <HorizontalStackLayout Spacing="10">
+                    <Button Text="วันนี้" FontSize="18" Clicked="Today_Clicked"/>
+                    <Button Text="เมื่อวาน" FontSize="18" Clicked="Yesterday_Clicked"/>
+                    <Button Text="7 วันล่าสุด" FontSize="18" Clicked="Last7Days_Clicked"/>
+                    <Button Text="เดือนนี้" FontSize="18" Clicked="ThisMonth_Clicked"/>
+                </HorizontalStackLayout>
+
+                <HorizontalStackLayout Spacing="5">
+                    <CheckBox x:Name="RangeCheck" VerticalOptions="Center" CheckedChanged="RangeCheck_CheckedChanged"/>
+                    <Label Text="เลือกเป็นช่วงวันที่" FontSize="20" VerticalOptions="Center"/>
+                </HorizontalStackLayout>
+
+                <HorizontalStackLayout Spacing="15">
+                    <Label x:Name="FromLabel" Text="วันที่" FontSize="22" VerticalOptions="Center"/>
+                    <DatePicker x:Name="FromDate" Format="dd/MM/yyyy" FontSize="22" DateSelected="Date_Selected"/>
+                    <Label x:Name="ToLabel" Text="ถึง" FontSize="22" VerticalOptions="Center" IsVisible="False"/>
+                    <DatePicker x:Name="ToDate" Format="dd/MM/yyyy" FontSize="22" DateSelected="Date_Selected" IsVisible="False"/>
+                </HorizontalStackLayout>
+
+                <SearchBar x:Name="SearchBox"
+                           Placeholder="ค้นหาชื่อ น้ำหนัก หรือชนิด (เช่น จอกขาว)"
+                           FontSize="20"
+                           TextChanged="SearchBox_TextChanged"/>
+            </VerticalStackLayout>
+
+            <!-- totals of the bills shown below (chosen days + search), filled in by HistoryPage.xaml.cs -->
+            <Border Grid.Column="1" Stroke="Gray" StrokeShape="RoundRectangle 8" Padding="15" VerticalOptions="Start">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="สรุปช่วงที่เลือก" FontSize="22" FontAttributes="Bold"/>
+                    <Label x:Name="RangeLabel" FontSize="18" TextColor="Gray"/>
+                    <VerticalStackLayout x:Name="SummaryRowsLayout" Spacing="4"/>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <!-- pull down to reload -->
+        <RefreshView Grid.Row="1" x:Name="Refresher" Refreshing="Refresher_Refreshing">
+            <CollectionView x:Name="BillsView" SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="local:ReportBill">
+                        <Grid Padding="5,10,5,0" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10">
+                            <Label Text="{Binding Name}" FontSize="22" FontAttributes="Bold"/>
+                            <Label Grid.Column="1" Text="{Binding AmountText}" FontSize="22" FontAttributes="Bold"/>
+                            <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding HistoryDetailText}" FontSize="18" TextColor="Gray"/>
+                            <BoxView Grid.Row="2" Grid.ColumnSpan="2" HeightRequest="1" Color="LightGray" Margin="0,10,0,0"/>
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <Label Grid.Row="1"
+               x:Name="EmptyLabel"
+               Text="ไม่พบบิลในช่วงนี้"
+               FontSize="20"
+               TextColor="Gray"
+               HorizontalOptions="Center"
+               VerticalOptions="Start"
+               Margin="0,20"
+               IsVisible="False"
+               InputTransparent="True"/>
+    </Grid>
+</ContentPage>

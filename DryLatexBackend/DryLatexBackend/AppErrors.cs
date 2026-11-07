@@ -101,10 +101,23 @@ namespace DryLatexBackend
             "ข้อมูลที่ส่งมาไม่ครบหรือรูปแบบไม่ถูกต้อง",
             new[] { "ตรวจดูว่ากรอกทุกช่องแล้ว แล้วลองใหม่" }, false);
 
+        public static readonly ErrorInfo InvalidDryLatexType = new("INP-08", 400,
+            "ยังไม่ได้เลือกชนิดขี้ยาง",
+            new[] { "เลือกชนิดขี้ยาง เช่น จอกขาว, ก้อนแห้ง หรือ เส้นขาว" }, false);
+
+        public static readonly ErrorInfo InvalidDateRange = new("INP-09", 400,
+            "ช่วงวันที่ไม่ถูกต้อง",
+            new[] { "วันเริ่มต้องไม่เกินวันสุดท้าย", "เลือกช่วงไม่เกิน 1 ปี" }, false);
+
         // ---------- SRV: server program ----------
         public static readonly ErrorInfo Unexpected = new("SRV-01", 500,
             "เซิร์ฟเวอร์เกิดข้อผิดพลาดที่ไม่คาดคิด",
             new[] { "ลองอีกครั้ง 1 ครั้ง" }, true);
+
+        // the database is missing a column this version needs (e.g. DryLatexType)
+        public static readonly ErrorInfo SchemaOutdated = new("SRV-03", 500,
+            "ฐานข้อมูลยังไม่ได้อัปเดตให้ตรงกับโปรแกรมเวอร์ชันนี้",
+            new[] { "ปิดหน้าต่าง run.bat แล้วเปิดใหม่ (เซิร์ฟเวอร์จะพยายามอัปเดตฐานข้อมูลเองตอนเปิด)" }, true);
 
         // only written to the console and log file: the server can't start, so the phone sees NET-01
         public static readonly ErrorInfo ConfigMissing = new("SRV-02", 500,
@@ -206,6 +219,9 @@ namespace DryLatexBackend
                         break;
                     case MySqlException db when db.Number == 1044 || db.Number == 1045 || db.Number == 1049: // access denied / unknown database
                         error = Errors.DatabaseLogin;
+                        break;
+                    case MySqlException db when db.Number == 1054 || db.Number == 1146: // unknown column / table: database not upgraded for this version
+                        error = Errors.SchemaOutdated;
                         break;
                     case MySqlException:
                         error = Errors.DatabaseQuery;

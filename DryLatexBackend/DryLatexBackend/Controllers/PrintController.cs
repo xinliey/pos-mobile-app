@@ -45,7 +45,7 @@ namespace DryLatexBackend.Controllers
         public IActionResult GetBillList()
         {
             string connString = _connString;
-            string list = @"SELECT Id,CustomerName , totalweight,bucket,deduct,price ,TotalAmount,Divide,isSheet FROM latexapp.drylatexsum where DATE(CreatedAt) = CURDATE() AND isSheet = 0;";
+            string list = @"SELECT Id,CustomerName , totalweight,bucket,deduct,price ,TotalAmount,Divide,isSheet,DryLatexType FROM latexapp.drylatexsum where DATE(CreatedAt) = CURDATE() AND isSheet = 0;";
             List<PrintRequest> bills = new List<PrintRequest>();
             using (var conn = new MySqlConnection(connString))
             using (var cmd = new MySqlCommand(list, conn))
@@ -67,7 +67,8 @@ namespace DryLatexBackend.Controllers
                             Price = reader["price"].ToString(),
                            Total = reader["TotalAmount"].ToString(),
                            Divide = reader["Divide"].ToString(),
-                           Type = Convert.ToInt32(reader["isSheet"])
+                           Type = Convert.ToInt32(reader["isSheet"]),
+                           DryLatexType = reader["DryLatexType"].ToString()
                         };
                         bills.Add(bill);
                     }
@@ -79,7 +80,7 @@ namespace DryLatexBackend.Controllers
         public IActionResult GetSheetList()
         {
             string connString = _connString;
-            string list = @"SELECT Id,CustomerName , totalweight,bucket,deduct,price ,TotalAmount,Divide,isSheet FROM latexapp.drylatexsum where DATE(CreatedAt) = CURDATE() AND isSheet = 1;";
+            string list = @"SELECT Id,CustomerName , totalweight,bucket,deduct,price ,TotalAmount,Divide,isSheet,DryLatexType FROM latexapp.drylatexsum where DATE(CreatedAt) = CURDATE() AND isSheet = 1;";
             List<PrintRequest> bills = new List<PrintRequest>();
             using (var conn = new MySqlConnection(connString))
             using (var cmd = new MySqlCommand(list, conn))
@@ -101,7 +102,8 @@ namespace DryLatexBackend.Controllers
                             Price = reader["price"].ToString(),
                             Total = reader["TotalAmount"].ToString(),
                             Divide = reader["Divide"].ToString(),
-                            Type = Convert.ToInt32(reader["isSheet"])
+                            Type = Convert.ToInt32(reader["isSheet"]),
+                            DryLatexType = reader["DryLatexType"].ToString()
                         };
                         bills.Add(bill);
                     }
@@ -140,7 +142,7 @@ namespace DryLatexBackend.Controllers
         {
             ValidateRequest(request);
             calculatemoney(request.TotalWeight, request.Bucket, request.Deduct, request.Price,request.Divide);
-            UpdateDB(request.Id,request.Name,request.Price, request.Bucket, request.Deduct,request.TotalWeight,request.Divide,request.Type);
+            UpdateDB(request.Id,request.Name,request.Price, request.Bucket, request.Deduct,request.TotalWeight,request.Divide,request.Type,request.DryLatexType);
             string totalCostAfterUpdate = total.ToString();
             return Ok(total);
 
@@ -150,7 +152,7 @@ namespace DryLatexBackend.Controllers
         {
             ValidateRequest(request);
             calculatemoney(request.TotalWeight, request.Bucket, request.Deduct, request.Price,request.Divide);
-            UpdateDB(request.Id, request.Name, request.Price, request.Bucket, request.Deduct, request.TotalWeight,request.Divide,request.Type);
+            UpdateDB(request.Id, request.Name, request.Price, request.Bucket, request.Deduct, request.TotalWeight,request.Divide,request.Type,request.DryLatexType);
             string totalCostAfterUpdate = total.ToString();
             try
             {
@@ -171,14 +173,48 @@ namespace DryLatexBackend.Controllers
         [HttpGet("daily-report")]
         public IActionResult DailyReport()
         {
-            string sql = @"SELECT Id, CustomerName, NetWeight, price, TotalAmount, Divide, isSheet, CreatedAt
+            List<ReportBill> bills = LoadBills(DateTime.Today, DateTime.Today.AddDays(1));
+
+            return Ok(new
+            {
+                date = DateTime.Today,
+                normal = ReportTotals(bills.Where(b => b.Type == 0)),
+                sheet = ReportTotals(bills.Where(b => b.Type == 1)),
+                dryLatexTypes = DryLatexTypeTotals(bills),
+                bills
+            });
+        }
+
+        // the app's "ประวัติบิล" tab: every bill from one day to another (both days included), newest first.
+        // dates are yyyy-MM-dd, e.g. api/Print/bills?from=2026-11-01&to=2026-11-07
+        [HttpGet("bills")]
+        public IActionResult Bills([FromQuery] string? from, [FromQuery] string? to)
+        {
+            if (!TryParseDay(from, out DateTime fromDay) || !TryParseDay(to, out DateTime toDay)
+                || toDay < fromDay || (toDay - fromDay).TotalDays > 366)
+            {
+                throw new AppException(Errors.InvalidDateRange, detail: $"from={from} to={to}");
+            }
+
+            return Ok(LoadBills(fromDay, toDay.AddDays(1)));
+        }
+
+        private static bool TryParseDay(string? text, out DateTime day) =>
+            DateTime.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
+
+        // bills created from 'from' up to (not including) 'toExclusive', newest first
+        private List<ReportBill> LoadBills(DateTime from, DateTime toExclusive)
+        {
+            string sql = @"SELECT Id, CustomerName, totalweight, NetWeight, price, TotalAmount, Divide, isSheet, DryLatexType, CreatedAt
                 FROM latexapp.drylatexsum
-                WHERE CreatedAt >= CURDATE() AND CreatedAt < CURDATE() + INTERVAL 1 DAY
+                WHERE CreatedAt >= @from AND CreatedAt < @to
                 ORDER BY CreatedAt DESC, Id DESC;";
             List<ReportBill> bills = new List<ReportBill>();
             using (var conn = new MySqlConnection(_connString))
             using (var cmd = new MySqlCommand(sql, conn))
             {
+                cmd.Parameters.AddWithValue("@from", from);
+                cmd.Parameters.AddWithValue("@to", toExclusive);
                 conn.Open();
                 using (var reader = cmd.ExecuteReader())
                 {
@@ -189,6 +225,8 @@ namespace DryLatexBackend.Controllers
                             Id = Convert.ToInt32(reader["Id"]),
                             Name = reader["CustomerName"].ToString() ?? "",
                             Type = Convert.ToInt32(reader["isSheet"]),
+                            DryLatexType = reader["DryLatexType"].ToString() ?? "",
+                            TotalWeight = reader["totalweight"].ToString() ?? "",
                             NetWeight = ToDecimal(reader["NetWeight"]),
                             Price = reader["price"].ToString() ?? "",
                             Total = ToDecimal(reader["TotalAmount"]),
@@ -198,14 +236,7 @@ namespace DryLatexBackend.Controllers
                     }
                 }
             }
-
-            return Ok(new
-            {
-                date = DateTime.Today,
-                normal = ReportTotals(bills.Where(b => b.Type == 0)),
-                sheet = ReportTotals(bills.Where(b => b.Type == 1)),
-                bills
-            });
+            return bills;
         }
 
         private static object ReportTotals(IEnumerable<ReportBill> bills) => new
@@ -214,6 +245,29 @@ namespace DryLatexBackend.Controllers
             weight = bills.Sum(b => b.NetWeight),
             amount = bills.Sum(b => b.Total)
         };
+
+        // ขี้ยาง split by kind (ยางเส้น / ยางขาว / ยางจอก); bills saved before the kind existed count as "ไม่ระบุ"
+        private static List<object> DryLatexTypeTotals(List<ReportBill> bills)
+        {
+            List<ReportBill> normal = bills.Where(b => b.Type == 0).ToList();
+            List<string> names = DryLatexTypes.All.ToList();
+            if (normal.Any(b => !DryLatexTypes.IsValid(b.DryLatexType)))
+                names.Add(DryLatexTypes.Unknown);
+
+            return names.Select(name =>
+            {
+                var ofKind = normal.Where(b => name == DryLatexTypes.Unknown
+                    ? !DryLatexTypes.IsValid(b.DryLatexType)
+                    : b.DryLatexType == name).ToList();
+                return (object)new
+                {
+                    name,
+                    count = ofKind.Count,
+                    weight = ofKind.Sum(b => b.NetWeight),
+                    amount = ofKind.Sum(b => b.Total)
+                };
+            }).ToList();
+        }
 
         // NetWeight / TotalAmount can come back as DECIMAL, DOUBLE or text depending on the column type
         private static decimal ToDecimal(object value) =>
@@ -292,13 +346,13 @@ namespace DryLatexBackend.Controllers
             }
             try
             {
-                SaveNewToDB(request.Name, request.Price, request.Bucket, request.Deduct,request.TotalWeight,request.Divide, request.Type); //the rest already exists in entire class
+                SaveNewToDB(request.Name, request.Price, request.Bucket, request.Deduct,request.TotalWeight,request.Divide, request.Type, request.DryLatexType); //the rest already exists in entire class
             }
             catch (MySqlException ex)
             {
                 // the receipt is already printed, so the user must NOT press print again
                 throw new AppException(Errors.PrintedButNotSaved, ex,
-                    $"name={request.Name} weight={request.TotalWeight} bucket={request.Bucket} deduct={request.Deduct} price={request.Price} divide={request.Divide} type={request.Type}");
+                    $"name={request.Name} weight={request.TotalWeight} bucket={request.Bucket} deduct={request.Deduct} price={request.Price} divide={request.Divide} type={request.Type} kind={request.DryLatexType}");
             }
 
 
@@ -348,6 +402,12 @@ namespace DryLatexBackend.Controllers
             }
 
             y += 60;
+
+            if (request.Type == 0 && !string.IsNullOrEmpty(request.DryLatexType))
+            {
+                g.DrawString($"ชนิด: {request.DryLatexType}", font, Brushes.Black, leftX, y);
+                y += 40;
+            }
 
             g.DrawString($"ชื่อ: {request.Name}", font, Brushes.Black, leftX, y);
             y += 40;
@@ -520,11 +580,11 @@ namespace DryLatexBackend.Controllers
            
 
         }
-        private void SaveNewToDB(string name,string price,string bucket,string deduct,string totalweight,string divide,int isSheet)
+        private void SaveNewToDB(string name,string price,string bucket,string deduct,string totalweight,string divide,int isSheet,string? dryLatexType)
         {//save new data , id will be automized
             string connString = _connString;
-            string sql = @"INSERT INTO latexapp.drylatexsum (CustomerName,totalweight,bucket ,deduct, NetWeight,price, TotalAmount,Divide,isSheet)
-            VALUES (@Name,@totalweight,@bucket,@deduct,@weight,@price,@total,@divide,@issheet);";
+            string sql = @"INSERT INTO latexapp.drylatexsum (CustomerName,totalweight,bucket ,deduct, NetWeight,price, TotalAmount,Divide,isSheet,DryLatexType)
+            VALUES (@Name,@totalweight,@bucket,@deduct,@weight,@price,@total,@divide,@issheet,@drylatextype);";
 
             using (var conn = new MySqlConnection(connString))
             using (var cmd = new MySqlCommand(sql, conn))
@@ -538,16 +598,17 @@ namespace DryLatexBackend.Controllers
                 cmd.Parameters.AddWithValue("@total", total);
                 cmd.Parameters.AddWithValue("@divide", divide);
                 cmd.Parameters.AddWithValue("@issheet", isSheet);
+                cmd.Parameters.AddWithValue("@drylatextype", (object?)dryLatexType ?? DBNull.Value);
 
                 conn.Open();
                 cmd.ExecuteNonQuery();
 
             }
         }
-        private void UpdateDB(int id, string name , string price, string bucket, string deduct,string totalweight,string divide, int isSheet)
+        private void UpdateDB(int id, string name , string price, string bucket, string deduct,string totalweight,string divide, int isSheet, string? dryLatexType)
         {
             string connString = _connString;
-            string sql = @"Update latexapp.drylatexsum SET CustomerName = @Name, totalweight = @totalweight,bucket = @bucket, deduct=@deduct,NetWeight=@weight ,price = @price,TotalAmount = @total, Divide=@divide , isSheet=@issheet WHERE Id = @Id;";
+            string sql = @"Update latexapp.drylatexsum SET CustomerName = @Name, totalweight = @totalweight,bucket = @bucket, deduct=@deduct,NetWeight=@weight ,price = @price,TotalAmount = @total, Divide=@divide , isSheet=@issheet, DryLatexType=@drylatextype WHERE Id = @Id;";
             using (var conn = new MySqlConnection(connString))
             using (var cmd = new MySqlCommand(sql, conn))
             {
@@ -561,6 +622,7 @@ namespace DryLatexBackend.Controllers
                 cmd.Parameters.AddWithValue("@total", total);
                 cmd.Parameters.AddWithValue("@divide", divide);
                 cmd.Parameters.AddWithValue("@issheet", isSheet);
+                cmd.Parameters.AddWithValue("@drylatextype", (object?)dryLatexType ?? DBNull.Value);
 
                 conn.Open();
                 if (cmd.ExecuteNonQuery() == 0)
@@ -594,6 +656,17 @@ namespace DryLatexBackend.Controllers
 
             if (string.IsNullOrWhiteSpace(request.Name))
                 request.Name = "ลูกค้า";
+
+            // ขี้ยาง must say which kind; ยางแผ่น never has one
+            if (request.Type == 0)
+            {
+                if (!DryLatexTypes.IsValid(request.DryLatexType))
+                    throw new AppException(Errors.InvalidDryLatexType, detail: $"dryLatexType={request.DryLatexType}");
+            }
+            else
+            {
+                request.DryLatexType = null;
+            }
 
             request.TotalWeight = weight.ToString(CultureInfo.InvariantCulture);
             request.Bucket = bucket.ToString(CultureInfo.InvariantCulture);

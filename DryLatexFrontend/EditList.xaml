@@ -25,6 +25,10 @@
                     <VerticalStackLayout>
                        
                             <Label Text="{Binding Name}" FontSize="25"/>
+                        <HorizontalStackLayout Spacing="20">
+                            <Label Text="ชนิด    :     " FontSize="25"/>
+                            <Label Text="{Binding DryLatexTypeText}" FontSize="25"/>
+                        </HorizontalStackLayout>
                         <HorizontalStackLayout Spacing=" 20">
                             <Label Text="น้ำหนัก  :" FontSize="25"/>
                             <Label Text="{Binding TotalWeight}"  FontSize="25" />

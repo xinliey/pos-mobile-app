@@ -44,6 +44,14 @@
                         </Border>
                     </Grid>
 
+                    <!-- ขี้ยาง split by kind, filled in by ReportPage.xaml.cs -->
+                    <Border Stroke="Gray" StrokeShape="RoundRectangle 8" Padding="15">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="ขี้ยางแยกตามชนิด" FontSize="25" FontAttributes="Bold"/>
+                            <VerticalStackLayout x:Name="DryLatexTypeRows" Spacing="8"/>
+                        </VerticalStackLayout>
+                    </Border>
+
                     <!-- grand total -->
                     <Border Stroke="Gray" StrokeShape="RoundRectangle 8" Padding="15">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">

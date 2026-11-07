@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="DryLatexApp.PricePage"
+             Title="ราคายางวันนี้"
+             BackgroundColor="#99000000">
+
+    <!-- shown as a popup over the bill page; rows are added by PricePage.xaml.cs -->
+    <Border BackgroundColor="White"
+            Stroke="Gray"
+            StrokeShape="RoundRectangle 12"
+            Padding="25"
+            Margin="20"
+            WidthRequest="1000"
+            HorizontalOptions="Center"
+            VerticalOptions="Center">
+        <VerticalStackLayout Spacing="15">
+            <Label x:Name="TitleLabel" FontSize="30" FontAttributes="Bold"/>
+            <Label x:Name="HintLabel" FontSize="20" TextColor="Gray"/>
+
+            <ScrollView MaximumHeightRequest="1000">
+                <VerticalStackLayout x:Name="PriceRows" Spacing="8"/>
+            </ScrollView>
+
+            <HorizontalStackLayout Spacing="15" HorizontalOptions="End">
+                <Button x:Name="CloseBtn"
+                        Text="ปิด"
+                        FontSize="22"
+                        BackgroundColor="LightGray"
+                        TextColor="Black"
+                        Clicked="CloseBtn_Clicked"/>
+                <Button x:Name="SaveBtn"
+                        Text="บันทึกราคา"
+                        FontSize="22"
+                        Clicked="SaveBtn_Clicked"/>
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </Border>
+</ContentPage>

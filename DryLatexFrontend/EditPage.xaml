@@ -27,11 +27,23 @@
                 Text="ชื่อ"
                 FontSize="25"
                 />
-            <Entry 
+            <Entry
             x:Name="NameInput"
                 FontSize="25"
-         
+
                 />
+
+            <!-- kind of ขี้ยาง, hidden for ยางแผ่น bills -->
+            <Label
+                x:Name="DryLatexTypeLabel"
+                Text="ชนิดขี้ยาง"
+                FontSize="25"
+                Margin="0,10"/>
+            <!-- items come from BillInput.DryLatexTypes -->
+            <Picker
+                x:Name="DryLatexTypePicker"
+                Title="เลือกชนิด"
+                FontSize="25"/>
 
             <!-- weight -->
             <Label

@@ -8,6 +8,7 @@ public partial class EditPage : ContentPage
 	{
 
 		InitializeComponent();
+        DryLatexTypePicker.ItemsSource = BillInput.DryLatexTypes;
         bill = selectedBill;
         id = bill.Id;
         TestDisplay();
@@ -28,6 +29,12 @@ public partial class EditPage : ContentPage
             Dividened.SelectedItem = bill.Divide;
         else
             Dividened.SelectedIndex = 0;
+
+        // ยางแผ่น has no kind. Old ขี้ยาง bills have none yet, so the picker stays empty and must be chosen before saving
+        DryLatexTypeLabel.IsVisible = bill.Type == 0;
+        DryLatexTypePicker.IsVisible = bill.Type == 0;
+        if (bill.Type == 0 && bill.DryLatexType != null && BillInput.DryLatexTypes.Contains(bill.DryLatexType))
+            DryLatexTypePicker.SelectedItem = bill.DryLatexType;
     }
 
     // lock all buttons while a request is running, so one tap = one save / one print / one delete
@@ -58,8 +65,10 @@ public partial class EditPage : ContentPage
     // shows the problem and returns null if something is wrong
     private async Task<object?> ReadForm()
     {
+        string? dryLatexType = bill.Type == 0 ? DryLatexTypePicker.SelectedItem?.ToString() : null;
         AppError? inputError = BillInput.Check(WeightInput.Text, BucketInput.Text, DeductInput.Text, PriceInput.Text,
-            out BillNumbers numbers);
+            out BillNumbers numbers)
+            ?? BillInput.CheckDryLatexType(bill.Type, dryLatexType);
         if (inputError != null)
         {
             await ErrorDialog.ShowAsync(this, inputError);
@@ -76,7 +85,8 @@ public partial class EditPage : ContentPage
             Price = numbers.Price,
             Total = "",//recalculate in the backend
             Divide = Dividened.SelectedItem?.ToString() ?? "ไม่แบ่ง",
-            Type = bill.Type
+            Type = bill.Type,
+            DryLatexType = dryLatexType
         };
     }
 

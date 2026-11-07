@@ -53,6 +53,16 @@ public partial class ReportPage : ContentPage
         ShowTotals(report.Normal, NormalCountLabel, NormalWeightLabel, NormalAmountLabel);
         ShowTotals(report.Sheet, SheetCountLabel, SheetWeightLabel, SheetAmountLabel);
 
+        // each kind that has bills today (and ไม่ระบุ for old bills), then their total = all ขี้ยาง
+        DryLatexTypeRows.Children.Clear();
+        foreach (KindTotals kind in report.DryLatexTypes.Where(k => k.Count > 0))
+            DryLatexTypeRows.Children.Add(SummaryRows.Row(kind.Name, kind.Count, kind.Weight, kind.Amount));
+        DryLatexTypeRows.Children.Add(SummaryRows.Line());
+        DryLatexTypeRows.Children.Add(SummaryRows.Row("รวมขี้ยาง",
+            report.DryLatexTypes.Sum(k => k.Count),
+            report.DryLatexTypes.Sum(k => k.Weight),
+            report.DryLatexTypes.Sum(k => k.Amount), bold: true));
+
         AllCountLabel.Text = $"{report.Normal.Count + report.Sheet.Count} บิล";
         AllAmountLabel.Text = ReportText.Money(report.Normal.Amount + report.Sheet.Amount);
 

@@ -15,6 +15,9 @@ if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("LatexDb
     throw new InvalidOperationException($"{Errors.ConfigMissing.Code} {Errors.ConfigMissing.Message}");
 }
 
+// add any database columns this version needs (e.g. DryLatexType); logs SRV-03 if it can't
+DatabaseSchema.Upgrade(builder.Configuration.GetConnectionString("LatexDb")!);
+
 builder.Services.AddControllers(options =>
     {
         // empty fields are checked by our own INP-xx rules instead of the framework's English "field is required"

@@ -5,9 +5,15 @@
 
     <ScrollView>
         <VerticalStackLayout Spacing="20">
+            <!-- today's price per type (opens the price popup); picking a type below fills in its price -->
+            <HorizontalStackLayout Spacing="20" VerticalOptions="Center">
+                <Button x:Name="PriceBtn" Text="ราคายางวันนี้" FontSize="20" Clicked="PriceBtn_Clicked"/>
+                <Label x:Name="PriceStatusLabel" FontSize="20" VerticalOptions="Center"/>
+            </HorizontalStackLayout>
+
             <!-- Component Selection -->
-          
-           
+
+
             <HorizontalStackLayout Spacing="20" VerticalOptions="Center">
 
                 <Label 
@@ -15,17 +21,33 @@
         FontSize="25"
         VerticalOptions="Center"/>
 
-                <Picker 
+                <Picker
         x:Name="LatexType"
         Title=""
         FontSize="25"
-                    WidthRequest="600">
+                    WidthRequest="600"
+                    SelectedIndexChanged="LatexType_SelectedIndexChanged">
                     <Picker.Items>
                         <x:String>ขี้ยาง</x:String>
                         <x:String>ยางแผ่น</x:String>
                     </Picker.Items>
                 </Picker>
 
+            </HorizontalStackLayout>
+
+            <!-- kind of ขี้ยาง, only shown for ขี้ยาง bills. Kept between bills so a run of the same kind is quick -->
+            <HorizontalStackLayout x:Name="DryLatexTypeRow" Spacing="20" VerticalOptions="Center">
+                <Label
+                    Text="ชนิดขี้ยาง"
+                    FontSize="25"
+                    VerticalOptions="Center"/>
+                <!-- items come from BillInput.DryLatexTypes; picking one fills in today's price -->
+                <Picker
+                    x:Name="DryLatexTypePicker"
+                    Title="เลือกชนิด"
+                    FontSize="25"
+                    WidthRequest="600"
+                    SelectedIndexChanged="DryLatexTypePicker_SelectedIndexChanged"/>
             </HorizontalStackLayout>
 
             <!-- Name -->

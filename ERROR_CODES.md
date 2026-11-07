@@ -49,10 +49,12 @@ Numbers must be digits with at most one `.`. A comma is rejected, so `12,5` is n
 | INP-01 | Weight empty, not a number, or ≤ 0 | Type a number > 0, e.g. `125.5` |
 | INP-02 | Bucket deduction (หักถัง/เข่ง) not a number | Number ≥ 0, or leave empty for 0 |
 | INP-03 | Deduction (หัก) empty or not a number | Number ≥ 0 (type `0` if none) |
-| INP-04 | Price empty, not a number, or ≤ 0 | Number > 0, e.g. `45.50` |
+| INP-04 | Price empty, not a number, or ≤ 0 (on a bill, or in the ราคายางวันนี้ popup: the box names the type) | Number > 0, e.g. `45.50`. In the price popup a box can also be left empty (no price for that type) |
 | INP-05 | Net weight (weight − bucket − deduct) is 0 or negative | Check the two deductions are smaller than the weight |
 | INP-06 | Split (แบ่ง) is not ไม่แบ่ง / 6/4 / 5/5 | Pick one of the three (server only; the app's picker prevents it) |
 | INP-07 | The server couldn't read the request at all | Fill every field and retry. If it keeps happening, contact creator (app/server version mismatch) |
+| INP-08 | A ขี้ยาง bill has no kind chosen (จอกขาว, จอกแห้ง, จอกเหลือง, ก้อนขาว, ก้อนแห้ง, ก้อนเหลือง, เส้นขาว, เส้นแห้ง) | Pick the kind in "ชนิดขี้ยาง". Old bills edited from today's list need it picked once |
+| INP-09 | Bad date range in ประวัติบิล (start after end, or more than 1 year) | Fix the dates; use several shorter ranges for more than a year |
 
 ## PRN: printer
 
@@ -82,6 +84,7 @@ When printing fails:
 |---|---|---|
 | SRV-01 | Unexpected error inside the server | **Yes**. Full stack trace is in the log file |
 | SRV-02 | Server can't start: `appsettings.Local.json` (database connection) is missing. Phones will show NET-01 | **Yes**. Copy `appsettings.Local.example.json` to `appsettings.Local.json` next to `DryLatexBackend.dll` and fill in the password |
+| SRV-03 | The database is missing a column or table this version needs (MySQL error 1054 / 1146): `drylatexsum.DryLatexType` or the `dailyprice` table. The server adds them by itself on start; this means that failed (often: the database user isn't allowed to ALTER / CREATE tables) | **Yes**. Check the log for the startup SRV-03 line, then run `Database/001-add-dry-latex-type.sql` and `Database/002-add-daily-price.sql` (in `DryLatexBackend/DryLatexBackend`) in MySQL and restart `run.bat` |
 
 ## APP: phone app
 
