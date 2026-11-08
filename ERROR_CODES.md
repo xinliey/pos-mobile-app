@@ -23,7 +23,9 @@ To add a new code, add it to the right list in one of those files and add a row 
 ## Where problems are logged
 
 Every error the **server** sees (PRN, DB, INP, SRV) is written to
-`server/logs/errors-YYYY-MM-DD.log` (next to `DryLatexBackend.dll`): time, code, which request, and the full technical detail.
+`logs/errors-YYYY-MM-DD.log` next to `DryLatexBackend.dll` (on the shop PC, where `install-service.bat` puts the server:
+`C:\DryLatexServer\logs`): time, code, which request, and the full technical detail.
+If the server won't start at all, Windows also records why in Event Viewer > Windows Logs > Application.
 When staff report a code + time, open that day's file and search for the code.
 
 `NET-` and `APP-` errors happen on the phone before anything reaches the server, so they are **not** in that file.
@@ -52,8 +54,8 @@ So nobody has to press anything, the app re-checks server and printer problems e
 
 | Code | Meaning | Basic troubleshooting | Contact creator |
 |---|---|---|---|
-| NET-01 | The phone can't reach the server at all | Phone on the shop WiFi (not mobile data) · server computer on · `run.bat` window still open; if closed, open it again and wait 10s | If it keeps happening: the server computer's IP may have changed (app expects `192.168.1.181`, set in `DryLatexFrontend/Api.cs`). Give that PC a fixed IP in the router |
-| NET-02 | The server didn't answer in time (20s, or 70s for printing) | **Check the bill list before pressing print again**, the bill may already be saved/printed · check WiFi signal · restart `run.bat` if frequent | If frequent |
+| NET-01 | The phone can't reach the server at all | Phone on the shop WiFi (not mobile data) · server computer on (the server service starts by itself about 3 min after Windows starts) · if still failing, restart the server computer and wait 3 min | If it keeps happening: the server computer's IP may have changed (app expects `192.168.1.181`, set in `DryLatexFrontend/Api.cs`). Give that PC a fixed IP in the router |
+| NET-02 | The server didn't answer in time (20s, or 70s for printing) | **Check the bill list before pressing print again**, the bill may already be saved/printed · check WiFi signal · restart the server computer if frequent | If frequent |
 | NET-03 | The server answered with something the app doesn't understand | Try once more | **Yes**. Usually the app and server are different versions, or another program is using port 5205 |
 
 ## INP: wrong input
@@ -89,7 +91,7 @@ When printing fails:
 
 | Code | Meaning | Basic troubleshooting | Contact creator |
 |---|---|---|---|
-| DB-01 | The server can't connect to MySQL (MySQL error 1042) | Server computer on · restart it, then open `run.bat` again · retry | If it continues after a restart: the MySQL service isn't starting |
+| DB-01 | The server can't connect to MySQL (MySQL error 1042) | Server computer on · restart it and wait 3 min · retry | If it continues after a restart: the MySQL service isn't starting |
 | DB-02 | MySQL refused the login or the database name is wrong (1044/1045/1049) | — | **Yes**. Check `appsettings.Local.json` → `ConnectionStrings:LatexDb` matches the MySQL user/password |
 | DB-03 | Any other database error | Try once | **Yes**. Details are in the log file |
 | DB-04 | The bill doesn't exist any more (deleted from another phone) | Go back to the bill list so it reloads | No |
@@ -101,7 +103,7 @@ When printing fails:
 |---|---|---|
 | SRV-01 | Unexpected error inside the server | **Yes**. Full stack trace is in the log file |
 | SRV-02 | Server can't start: `appsettings.Local.json` (database connection) is missing. Phones will show NET-01 | **Yes**. Copy `appsettings.Local.example.json` to `appsettings.Local.json` next to `DryLatexBackend.dll` and fill in the password |
-| SRV-03 | The database is missing a column or table this version needs (MySQL error 1054 / 1146): `drylatexsum.DryLatexType` or the `dailyprice` table. The server adds them by itself on start; this means that failed (often: the database user isn't allowed to ALTER / CREATE tables) | **Yes**. Check the log for the startup SRV-03 line, then run `Database/001-add-dry-latex-type.sql` and `Database/002-add-daily-price.sql` (in `DryLatexBackend/DryLatexBackend`) in MySQL and restart `run.bat` |
+| SRV-03 | The database is missing a column or table this version needs (MySQL error 1054 / 1146): `drylatexsum.DryLatexType` or the `dailyprice` table. The server adds them by itself on start; this means that failed (often: the database user isn't allowed to ALTER / CREATE tables) | **Yes**. Check the log for the startup SRV-03 line, then run `Database/001-add-dry-latex-type.sql` and `Database/002-add-daily-price.sql` (in `DryLatexBackend/DryLatexBackend`) in MySQL and restart the server computer (or the `DryLatexServer` service) |
 
 ## APP: phone app
 

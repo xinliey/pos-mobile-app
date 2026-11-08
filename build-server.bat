@@ -1,6 +1,7 @@
 @echo off
 rem Builds the PC server into the "server" folder next to this file.
-rem Double-click it after changing the server code, then start the server with server\run.bat.
+rem Double-click it after changing the server code, then copy the server folder to the shop PC and
+rem run server\install-service.bat there as administrator (installs it the first time, updates it after that).
 rem Building needs the .NET SDK (comes with Visual Studio).
 rem Running it only needs the ASP.NET Core runtime 8 or newer on the server PC.
 setlocal
@@ -35,20 +36,10 @@ if errorlevel 1 (
     goto :fail
 )
 
-rem the start script, in case the folder is new
-if not exist "%OUT%\run.bat" (
-    > "%OUT%\run.bat" (
-        echo @echo off
-        echo rem always run from the folder this file is in, wherever the server folder was copied to
-        echo cd /d "%%~dp0"
-        echo dotnet DryLatexBackend.dll
-        echo pause
-    )
-)
-
 echo.
 echo [OK] Server built in "%CD%\%OUT%"
-echo      Start it with %OUT%\run.bat. To move it to the shop PC, copy the whole "%OUT%" folder.
+echo      Shop PC: copy the whole "%OUT%" folder there, right-click install-service.bat, "Run as administrator".
+echo      To try it on this PC instead, start %OUT%\run.bat.
 echo      The folder holds the database password (appsettings.Local.json): do not share it or put it in git.
 echo.
 pause

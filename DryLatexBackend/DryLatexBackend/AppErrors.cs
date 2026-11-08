@@ -47,7 +47,7 @@ namespace DryLatexBackend
             new[]
             {
                 "ตรวจดูว่าคอมพิวเตอร์เซิร์ฟเวอร์เปิดอยู่",
-                "รีสตาร์ทคอมพิวเตอร์เซิร์ฟเวอร์ แล้วเปิดโปรแกรมเซิร์ฟเวอร์ (run.bat) ใหม่",
+                "รีสตาร์ทคอมพิวเตอร์เซิร์ฟเวอร์ รอ 3 นาทีให้โปรแกรมเซิร์ฟเวอร์เปิดเอง",
                 "ลองอีกครั้ง",
             }, false);
 
@@ -117,7 +117,7 @@ namespace DryLatexBackend
         // the database is missing a column this version needs (e.g. DryLatexType)
         public static readonly ErrorInfo SchemaOutdated = new("SRV-03", 500,
             "ฐานข้อมูลยังไม่ได้อัปเดตให้ตรงกับโปรแกรมเวอร์ชันนี้",
-            new[] { "ปิดหน้าต่าง run.bat แล้วเปิดใหม่ (เซิร์ฟเวอร์จะพยายามอัปเดตฐานข้อมูลเองตอนเปิด)" }, true);
+            new[] { "รีสตาร์ทคอมพิวเตอร์เซิร์ฟเวอร์ แล้วรอ 3 นาที (เซิร์ฟเวอร์จะพยายามอัปเดตฐานข้อมูลเองตอนเปิด)" }, true);
 
         // only written to the console and log file: the server can't start, so the phone sees NET-01
         public static readonly ErrorInfo ConfigMissing = new("SRV-02", 500,

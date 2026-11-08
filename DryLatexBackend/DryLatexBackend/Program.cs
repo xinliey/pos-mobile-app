@@ -1,7 +1,15 @@
 using DryLatexBackend;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
-var builder = WebApplication.CreateBuilder(args);
+// Runs in a window (run.bat) or as the "DryLatexServer" Windows service (install-service.bat).
+// A service starts in C:\Windows\System32, so it reads its settings from the program's own folder instead.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : default,
+});
+builder.Services.AddWindowsService(options => options.ServiceName = "DryLatexServer");
 
 //  ADD SERVICES HERE (BEFORE Build)
 builder.WebHost.UseUrls("http://0.0.0.0:5205");
