@@ -3,6 +3,22 @@
   "WorkspaceRootPath": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{62167D2C-83AA-4FF6-B426-838801B0DDC3}|DryLatexApp.csproj|c:\\users\\xinxi\\desktop\\pos-mobile-app\\drylatexfrontend\\sheetliat.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{62167D2C-83AA-4FF6-B426-838801B0DDC3}|DryLatexApp.csproj|solutionrelative:sheetliat.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{62167D2C-83AA-4FF6-B426-838801B0DDC3}|DryLatexApp.csproj|c:\\users\\xinxi\\desktop\\pos-mobile-app\\drylatexfrontend\\menutab.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{62167D2C-83AA-4FF6-B426-838801B0DDC3}|DryLatexApp.csproj|solutionrelative:menutab.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{62167D2C-83AA-4FF6-B426-838801B0DDC3}|DryLatexApp.csproj|c:\\users\\xinxi\\desktop\\pos-mobile-app\\drylatexfrontend\\mainpage.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{62167D2C-83AA-4FF6-B426-838801B0DDC3}|DryLatexApp.csproj|solutionrelative:mainpage.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{62167D2C-83AA-4FF6-B426-838801B0DDC3}|DryLatexApp.csproj|c:\\users\\xinxi\\desktop\\pos-mobile-app\\drylatexfrontend\\editlist.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{62167D2C-83AA-4FF6-B426-838801B0DDC3}|DryLatexApp.csproj|solutionrelative:editlist.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{62167D2C-83AA-4FF6-B426-838801B0DDC3}|DryLatexApp.csproj|c:\\users\\xinxi\\desktop\\pos-mobile-app\\drylatexfrontend\\editpage.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{62167D2C-83AA-4FF6-B426-838801B0DDC3}|DryLatexApp.csproj|solutionrelative:editpage.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -18,11 +34,11 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 4,
+          "SelectedChildIndex": 1,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 5,
               "Title": "Bill.cs",
               "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\Bill.cs",
               "RelativeDocumentMoniker": "Bill.cs",
@@ -31,7 +47,58 @@
               "ViewState": "AQIAAAAAAAAAAAAAAAAAABEAAAABAAAA",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-03-09T02:17:44.706Z",
-              "IsPinned": true,
+              "IsPinned": true
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "SheetLiat.xaml.cs",
+              "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\SheetLiat.xaml.cs",
+              "RelativeDocumentMoniker": "SheetLiat.xaml.cs",
+              "ToolTip": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\SheetLiat.xaml.cs",
+              "RelativeToolTip": "SheetLiat.xaml.cs",
+              "ViewState": "AQIAACUAAAAAAAAAAAAkwC0AAAABAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-17T06:07:55.605Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "MenuTab.xaml.cs",
+              "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\MenuTab.xaml.cs",
+              "RelativeDocumentMoniker": "MenuTab.xaml.cs",
+              "ToolTip": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\MenuTab.xaml.cs",
+              "RelativeToolTip": "MenuTab.xaml.cs",
+              "ViewState": "AQIAAAcAAAAAAAAAAAAQwAAAAAAAAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-17T06:07:52.302Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "MainPage.xaml.cs",
+              "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\MainPage.xaml.cs",
+              "RelativeDocumentMoniker": "MainPage.xaml.cs",
+              "ToolTip": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\MainPage.xaml.cs",
+              "RelativeToolTip": "MainPage.xaml.cs",
+              "ViewState": "AQIAALEAAAAAAAAAAAAowJUAAAApAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-17T06:07:19.047Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "EditList.xaml.cs",
+              "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\EditList.xaml.cs",
+              "RelativeDocumentMoniker": "EditList.xaml.cs",
+              "ToolTip": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\EditList.xaml.cs",
+              "RelativeToolTip": "EditList.xaml.cs",
+              "ViewState": "AQIAACgAAAAAAAAAAAAkwBUAAABCAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-17T06:07:00.214Z",
               "EditorCaption": ""
             },
             {
@@ -47,14 +114,18 @@
               "Name": "ST:0:0:{aa2115a1-9712-457b-9047-dbb71ca2cdd2}"
             },
             {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{e3fb24c2-2e84-3146-a5f8-bc25bbc68f8a}"
+            },
+            {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 4,
               "Title": "EditPage.xaml.cs",
               "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\EditPage.xaml.cs",
               "RelativeDocumentMoniker": "EditPage.xaml.cs",
-              "ToolTip": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\EditPage.xaml.cs*",
-              "RelativeToolTip": "EditPage.xaml.cs*",
-              "ViewState": "AQIAAMcAAAAAAAAAAAAcwNkAAAANAAAA",
+              "ToolTip": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexFrontend\\EditPage.xaml.cs",
+              "RelativeToolTip": "EditPage.xaml.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAGEAAAAlAAAA",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-03-14T08:53:45.259Z",
               "EditorCaption": ""

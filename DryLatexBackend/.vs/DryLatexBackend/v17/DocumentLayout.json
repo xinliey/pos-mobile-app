@@ -3,8 +3,23 @@
   "WorkspaceRootPath": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexBackend\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{8016B18A-C293-4F06-B685-4CE3A561F7D5}|DryLatexBackend\\DryLatexBackend.csproj|c:\\users\\xinxi\\desktop\\pos-mobile-app\\drylatexbackend\\drylatexbackend\\controllers\\weatherforecastcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{8016B18A-C293-4F06-B685-4CE3A561F7D5}|DryLatexBackend\\DryLatexBackend.csproj|solutionrelative:drylatexbackend\\controllers\\weatherforecastcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{8016B18A-C293-4F06-B685-4CE3A561F7D5}|DryLatexBackend\\DryLatexBackend.csproj|c:\\users\\xinxi\\desktop\\pos-mobile-app\\drylatexbackend\\drylatexbackend\\properties\\launchsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{8016B18A-C293-4F06-B685-4CE3A561F7D5}|DryLatexBackend\\DryLatexBackend.csproj|solutionrelative:drylatexbackend\\properties\\launchsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{8016B18A-C293-4F06-B685-4CE3A561F7D5}|DryLatexBackend\\DryLatexBackend.csproj|c:\\users\\xinxi\\desktop\\pos-mobile-app\\drylatexbackend\\drylatexbackend\\appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{8016B18A-C293-4F06-B685-4CE3A561F7D5}|DryLatexBackend\\DryLatexBackend.csproj|solutionrelative:drylatexbackend\\appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{8016B18A-C293-4F06-B685-4CE3A561F7D5}|DryLatexBackend\\DryLatexBackend.csproj|c:\\users\\xinxi\\desktop\\pos-mobile-app\\drylatexbackend\\drylatexbackend\\printtest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{8016B18A-C293-4F06-B685-4CE3A561F7D5}|DryLatexBackend\\DryLatexBackend.csproj|solutionrelative:drylatexbackend\\printtest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\xinxi\\AppData\\Local\\SourceServer\\eaac06e0d20e8004e802da23312fee0ed7675cb3fe352e2317878afe4cca6144\\DryLatexBackend\\DryLatexBackend\\PrintTest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{8016B18A-C293-4F06-B685-4CE3A561F7D5}|DryLatexBackend\\DryLatexBackend.csproj|c:\\users\\xinxi\\desktop\\pos-mobile-app\\drylatexbackend\\drylatexbackend\\printrequest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -22,7 +37,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 581,
-          "SelectedChildIndex": 5,
+          "SelectedChildIndex": 3,
           "Children": [
             {
               "$type": "Bookmark",
@@ -38,7 +53,59 @@
             },
             {
               "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "WeatherForecastController.cs",
+              "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexBackend\\DryLatexBackend\\Controllers\\WeatherForecastController.cs",
+              "RelativeDocumentMoniker": "DryLatexBackend\\Controllers\\WeatherForecastController.cs",
+              "ToolTip": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexBackend\\DryLatexBackend\\Controllers\\WeatherForecastController.cs",
+              "RelativeToolTip": "DryLatexBackend\\Controllers\\WeatherForecastController.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-17T05:43:50.155Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "launchSettings.json",
+              "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexBackend\\DryLatexBackend\\Properties\\launchSettings.json",
+              "RelativeDocumentMoniker": "DryLatexBackend\\Properties\\launchSettings.json",
+              "ToolTip": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexBackend\\DryLatexBackend\\Properties\\launchSettings.json",
+              "RelativeToolTip": "DryLatexBackend\\Properties\\launchSettings.json",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-03-17T05:35:13.133Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
               "DocumentIndex": 2,
+              "Title": "appsettings.Development.json",
+              "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexBackend\\DryLatexBackend\\appsettings.Development.json",
+              "RelativeDocumentMoniker": "DryLatexBackend\\appsettings.Development.json",
+              "ToolTip": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexBackend\\DryLatexBackend\\appsettings.Development.json",
+              "RelativeToolTip": "DryLatexBackend\\appsettings.Development.json",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-03-17T05:35:07.855Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "PrintTest.cs",
+              "DocumentMoniker": "C:\\Users\\xinxi\\AppData\\Local\\SourceServer\\eaac06e0d20e8004e802da23312fee0ed7675cb3fe352e2317878afe4cca6144\\DryLatexBackend\\DryLatexBackend\\PrintTest.cs",
+              "RelativeDocumentMoniker": "..\\..\\..\\AppData\\Local\\SourceServer\\eaac06e0d20e8004e802da23312fee0ed7675cb3fe352e2317878afe4cca6144\\DryLatexBackend\\DryLatexBackend\\PrintTest.cs",
+              "ToolTip": "C:\\Users\\xinxi\\AppData\\Local\\SourceServer\\eaac06e0d20e8004e802da23312fee0ed7675cb3fe352e2317878afe4cca6144\\DryLatexBackend\\DryLatexBackend\\PrintTest.cs [Read Only]",
+              "RelativeToolTip": "..\\..\\..\\AppData\\Local\\SourceServer\\eaac06e0d20e8004e802da23312fee0ed7675cb3fe352e2317878afe4cca6144\\DryLatexBackend\\DryLatexBackend\\PrintTest.cs [Read Only]",
+              "ViewState": "AQIAAA4BAAAAAAAAAAArwCYBAAAUAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-15T03:16:16.358Z",
+              "EditorCaption": " [Read Only]"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
               "Title": "DailyPriceStore.cs",
               "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexBackend\\DryLatexBackend\\DailyPriceStore.cs",
               "RelativeDocumentMoniker": "DryLatexBackend\\DailyPriceStore.cs",
@@ -50,7 +117,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 5,
               "Title": "PrintRequest.cs",
               "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexBackend\\DryLatexBackend\\PrintRequest.cs",
               "RelativeDocumentMoniker": "DryLatexBackend\\PrintRequest.cs",
@@ -58,18 +125,17 @@
               "RelativeToolTip": "DryLatexBackend\\PrintRequest.cs",
               "ViewState": "AQIAAAAAAAAAAAAAAAAAABEAAAAAAAAA",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-03-02T08:49:21.659Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-03-02T08:49:21.659Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 3,
               "Title": "PrintTest.cs",
               "DocumentMoniker": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexBackend\\DryLatexBackend\\PrintTest.cs",
               "RelativeDocumentMoniker": "DryLatexBackend\\PrintTest.cs",
               "ToolTip": "C:\\Users\\xinxi\\Desktop\\pos-mobile-app\\DryLatexBackend\\DryLatexBackend\\PrintTest.cs",
               "RelativeToolTip": "DryLatexBackend\\PrintTest.cs",
-              "ViewState": "AQIAAFYAAAAAAAAAAAAAAIQAAAARAAAA",
+              "ViewState": "AQIAAOUBAAAAAAAAAAAmwNIBAAA3AAAA",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-02-23T06:50:29.657Z",
               "EditorCaption": ""
