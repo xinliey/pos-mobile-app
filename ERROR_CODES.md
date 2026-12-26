@@ -28,6 +28,27 @@ Every error the **server** sees (PRN, DB, INP, SRV) is written to
 If the server won't start at all, Windows also records why in Event Viewer > Windows Logs > Application.
 When staff report a code + time, open that day's file and search for the code.
 
+Every **print job** is also written to `logs/printer-YYYY-MM-DD.log` in the same folder, also when it works: which bill,
+every connection attempt, how many bytes the printer confirmed, and how long each step took. `#12` is the same job on every line:
+
+```
+10:32:05.100  #12 start   new bill ลูกค้า: จอกขาว 97.5kg x 57.25 = 5581.88, 6/4, 2 copies, 74070 bytes
+10:32:05.310  #12 connect 192.168.1.250:9100 attempt 1/4 failed: ConnectionRefused
+10:32:10.020  #12 printed queue 0ms, connect 1420ms, send 3100ms, close 400ms (printer closed)
+```
+
+| In the log | Means |
+|---|---|
+| `ConnectionRefused` | printer is on, but still occupied by another connection |
+| `timed out` / `HostUnreachable` when connecting | printer off, not on the WiFi, or its IP changed |
+| `ConnectionReset` | the printer hung up |
+| `PRN-02 timed out, 16384 of 37035 bytes confirmed` | the printer stopped taking data: no paper, cover open or WiFi gone |
+| `(printer left it open)` on every job | normal for some printers; set `CloseWaitMs` lower so bills don't wait for it |
+| `start` with no other line for that `#` | the server stopped in the middle of that job |
+| a second file `printer-YYYY-MM-DD-2.log` | lines written while another program (Word, Excel) had the first file locked |
+
+`printed` means the printer has received the whole receipt. It can't see whether paper really came out.
+
 `NET-` and `APP-` errors happen on the phone before anything reaches the server, so they are **not** in that file.
 The message box shows the time; for `APP-`/`NET-03` it also shows a short technical detail line for the creator.
 
@@ -80,12 +101,19 @@ Numbers must be digits with at most one `.`. A comma is rejected, so `12,5` is n
 | Code | Meaning | Basic troubleshooting | Contact creator |
 |---|---|---|---|
 | PRN-01 | Couldn't connect to the printer (tried 4 times) | Printer on · printer connected to shop WiFi · turn printer off 10s, on, wait 30s, retry. Check `http://192.168.1.181:5205/api/Print/printer-status` in a browser | If still offline: the printer's IP may have changed (server expects `192.168.1.250`, set in `appsettings.json` → `Printer:Host`). Give the printer a fixed IP |
-| PRN-02 | Connection dropped in the middle of printing | Paper not empty · cover closed · look for a half-printed receipt · retry | If frequent |
+| PRN-02 | Connection dropped in the middle of printing, or the printer took no data for 15s | Paper not empty · cover closed · throw away every receipt from this try, complete or not · retry | If frequent |
 | PRN-03 | Waited 20s for the previous print job to finish | Wait for the printer to finish · if it's stuck, check paper/cover and power-cycle it · retry | If frequent |
 
 When printing fails:
 - **New bill (ปริ้น button):** nothing is saved yet, so it's safe to press print again.
 - **Edited bill (บันทึกและปริ้น):** the edit **is** saved, only the print failed. Press บันทึกและปริ้น again to reprint.
+
+If every bill (or every split bill) gives PRN-02 although the printer works, it can't confirm what it received or is too slow: set
+`ConfirmDelivery` to `false` in `appsettings.json` → `Printer` on the shop PC. It works at once, no restart: the next bill's `start` line
+in the log must say `ConfirmDelivery off`. If it doesn't, the file has a typo; fix it before restarting, or the server won't start.
+The server then says "printed" as soon as Windows has the receipt, so a receipt that never comes out is no longer noticed.
+
+Make the same change in the project's `appsettings.json` too: the next `install-service.bat` run replaces the one on the shop PC.
 
 ## DB: database
 
@@ -95,7 +123,7 @@ When printing fails:
 | DB-02 | MySQL refused the login or the database name is wrong (1044/1045/1049) | — | **Yes**. Check `appsettings.Local.json` → `ConnectionStrings:LatexDb` matches the MySQL user/password |
 | DB-03 | Any other database error | Try once | **Yes**. Details are in the log file |
 | DB-04 | The bill doesn't exist any more (deleted from another phone) | Go back to the bill list so it reloads | No |
-| DB-05 | **The receipt was printed but the bill was NOT saved** | **Do not print again.** Write the bill down (name, weight, price) · check the server computer | **Yes**. The log line has the full bill details (`detail:`) so it can be re-entered |
+| DB-05 | **The receipt was printed but the bill was NOT saved** (any failure after printing) | **Do not print again.** Write the bill down (name, weight, price) · check the server computer | **Yes**. The log line has the full bill details (`detail:`) so it can be re-entered |
 
 ## SRV: server program
 

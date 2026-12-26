@@ -348,7 +348,7 @@ namespace DryLatexBackend.Controllers
             {
                 SaveNewToDB(request.Name, request.Price, request.Bucket, request.Deduct,request.TotalWeight,request.Divide, request.Type, request.DryLatexType); //the rest already exists in entire class
             }
-            catch (MySqlException ex)
+            catch (Exception ex)
             {
                 // the receipt is already printed, so the user must NOT press print again
                 throw new AppException(Errors.PrintedButNotSaved, ex,
@@ -373,8 +373,9 @@ namespace DryLatexBackend.Controllers
                 job.AddRange(receipt);
             }
 
-            await _printer.PrintAsync(job.ToArray());
-            Console.WriteLine($"total print time is : {printtime}");
+            string bill = request.Id > 0 ? $"bill {request.Id}" : "new bill";
+            await _printer.PrintAsync(job.ToArray(),
+                $"{bill} {request.Name}: {request.DryLatexType ?? "ยางแผ่น"} {netWeight}kg x {request.Price} = {total}, {request.Divide}, {printtime} copies");
         }
 
         private byte[] BuildReceipt(PrintRequest request)

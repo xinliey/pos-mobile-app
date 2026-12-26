@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using MySql.Data.MySqlClient;
 
@@ -28,7 +29,7 @@ namespace DryLatexBackend
             new[]
             {
                 "ตรวจดูว่ากระดาษไม่หมด และปิดฝาเครื่องปริ้นสนิท",
-                "ดูว่ามีใบเสร็จออกมาไม่ครบหรือไม่",
+                "ทิ้งใบเสร็จที่ออกมาจากครั้งนี้ทั้งหมด ไม่ว่าครบหรือไม่ครบ",
                 "ลองปริ้นอีกครั้ง",
             }, false);
 
@@ -171,16 +172,44 @@ namespace DryLatexBackend
                 if (ex != null)
                     text.AppendLine("    " + ex.ToString().Replace("\n", "\n    "));
 
-                lock (_lock)
-                {
-                    Directory.CreateDirectory(Folder);
-                    File.AppendAllText(Path.Combine(Folder, $"errors-{DateTime.Now:yyyy-MM-dd}.log"), text.ToString());
-                }
+                Append("errors", text.ToString());
                 Console.WriteLine($"[{code}] {where} {detail} {ex?.Message}");
             }
             catch
             {
                 // logging must never break the request
+            }
+        }
+
+        // logs/printer-yyyy-MM-dd.log: every print job, also the ones that work
+        public static void Printer(string line)
+        {
+            try
+            {
+                Append("printer", $"{DateTime.Now:HH:mm:ss.fff}  {line}{Environment.NewLine}");
+            }
+            catch
+            {
+                // logging must never stop a receipt
+            }
+        }
+
+        private static void Append(string name, string text)
+        {
+            // invariant: a Thai Windows would otherwise name the file with the Buddhist year (2569)
+            string day = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            lock (_lock)
+            {
+                Directory.CreateDirectory(Folder);
+                try
+                {
+                    File.AppendAllText(Path.Combine(Folder, $"{name}-{day}.log"), text);
+                }
+                catch (IOException)
+                {
+                    // someone has the file open in a program that locks it (Word, Excel)
+                    File.AppendAllText(Path.Combine(Folder, $"{name}-{day}-2.log"), text);
+                }
             }
         }
     }

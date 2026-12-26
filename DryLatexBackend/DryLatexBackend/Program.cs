@@ -81,4 +81,5 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+ErrorLog.Printer($"server starting, printer {app.Configuration["Printer:Host"]}:{app.Configuration["Printer:Port"]}");
 app.Run();

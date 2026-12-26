@@ -11,7 +11,7 @@ namespace DryLatexApp
         // (best: give that computer a fixed IP in the router so it never changes)
         public const string BaseUrl = "http://192.168.1.181:5205/";
 
-        // printing can wait for the printer queue + connection retries on the server (about 55s worst case),
+        // printing can wait for the printer queue + connection retries on the server (about 65s worst case),
         // so the phone must wait longer than that or it could give up on a bill that still gets printed
         public static readonly TimeSpan PrintTimeout = TimeSpan.FromSeconds(70);
         public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(20);
