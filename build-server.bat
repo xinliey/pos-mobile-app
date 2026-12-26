@@ -1,5 +1,6 @@
 @echo off
 rem Builds the PC server into the "server" folder next to this file.
+rem Building on the shop PC itself: use update-server.bat, it does everything in one go.
 rem Double-click it after changing the server code, then copy the server folder to the shop PC and
 rem run server\install-service.bat there as administrator (installs it the first time, updates it after that).
 rem Building needs the .NET SDK (comes with Visual Studio).
@@ -42,7 +43,7 @@ echo      Shop PC: copy the whole "%OUT%" folder there, right-click install-serv
 echo      To try it on this PC instead, start %OUT%\run.bat.
 echo      The folder holds the database password (appsettings.Local.json): do not share it or put it in git.
 echo.
-pause
+if not defined ONE_CLICK pause
 exit /b 0
 
 :fail
