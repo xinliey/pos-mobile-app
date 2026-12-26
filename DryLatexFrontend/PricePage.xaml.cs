@@ -7,6 +7,7 @@ public partial class PricePage : ContentPage
 {
     private readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>();
     private readonly TaskCompletionSource<bool> closed = new TaskCompletionSource<bool>();
+    private readonly HashSet<string> changed = new HashSet<string>();   // types typed over on this page
 
     // true when the prices were saved, false when the page was closed without saving
     public Task<bool> Closed => closed.Task;
@@ -56,6 +57,7 @@ public partial class PricePage : ContentPage
             FontAttributes = FontAttributes.Bold,
             HorizontalTextAlignment = TextAlignment.End,
         };
+        entry.TextChanged += (_, _) => changed.Add(type);
         entries[type] = entry;
 
         var cell = new Grid
@@ -112,6 +114,9 @@ public partial class PricePage : ContentPage
         // async void: any exception that escapes here closes the app, so catch everything
         try
         {
+            // set by now, maybe on another phone while this page was open: a box not changed here must not undo that
+            if ((await PriceBook.LoadAsync()).IsSet)
+                items.RemoveAll(i => !changed.Contains(i.LatexType));
             await PriceBook.SaveAsync(items);
             closed.TrySetResult(true);
             await Navigation.PopModalAsync();

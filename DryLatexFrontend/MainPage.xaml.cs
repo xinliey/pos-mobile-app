@@ -35,8 +35,9 @@
                     askedForDate = prices.Date;
                     await OpenPricePage();
                 }
-                else if (string.IsNullOrWhiteSpace(PriceInput.Text))
+                else if (string.IsNullOrWhiteSpace(PriceInput.Text) || PriceInput.Text == autoFilledPrice)
                 {
+                    // also replaces an older auto-filled price (changed on another phone); a typed price stays
                     FillPrice();
                 }
             }
@@ -124,6 +125,7 @@
             // (nothing is awaited between the check above and here, so a second tap can't slip in)
             CounterBtn.IsEnabled = false;
             CounterBtn.Text = "กำลังปริ้น...";
+            Content.IsEnabled = false;   // the next bill typed now would mix with this one, or be wiped after it
             try
             {
                 await SendBill(numbers);
@@ -132,6 +134,7 @@
             {
                 CounterBtn.Text = "ปริ้น";
                 CounterBtn.IsEnabled = true;
+                Content.IsEnabled = true;
             }
         }
 
@@ -176,8 +179,35 @@
 
             try
             {
-                await Api.PostAsync("api/print", data, Api.PrintTimeout);
-                await DisplayAlertAsync("สำเร็จ", "ปริ้นใบเสร็จและบันทึกบิลแล้ว", "ตกลง");
+                // an auto-filled price can be old: changed on another phone, or the app stayed open overnight
+                if (PriceInput.Text == autoFilledPrice)
+                {
+                    try
+                    {
+                        await PriceBook.LoadAsync();
+                    }
+                    catch (AppErrorException ex)
+                    {
+                        // the server answers but can't read the price (database down): printing can still work, so ask.
+                        // no server at all (NET-01/02) can't print either, that goes to the catch below
+                        ErrorLogBook.Add(ex.Error);
+                        if (!await DisplayAlertAsync($"ตรวจราคาไม่ได้ [{ex.Error.Code}]",
+                            $"{ex.Error.Message}\nราคา {numbers.Price} บาท เป็นราคาของวันที่ {PriceBook.DayText(PriceBook.Today?.Date)} อาจเปลี่ยนไปแล้ว\n" +
+                            "ถ้าปริ้นตอนนี้ บิลอาจไม่ถูกบันทึก ต้องจดบิลไว้ด้วย\n\nจะปริ้นด้วยราคานี้หรือไม่?", "ปริ้น", "ยกเลิก"))
+                            return;
+                    }
+                    ShowPriceStatus();
+                    FillPrice();
+                    if (PriceInput.Text != numbers.Price)
+                    {
+                        await DisplayAlertAsync("ตรวจราคาก่อนปริ้น",
+                            "ราคาวันนี้เปลี่ยนไป หรือยังไม่ได้ตั้ง\nบิลนี้ยังไม่ถูกปริ้น ตรวจราคาแล้วกดปริ้นอีกครั้ง", "ตกลง");
+                        return;
+                    }
+                }
+
+                string total = await Api.PostAsync("api/print", data, Api.PrintTimeout);
+                await DisplayAlertAsync("สำเร็จ", $"ปริ้นใบเสร็จและบันทึกบิลแล้ว\nยอดเงิน {total} บาท", "ตกลง");
                 ResetPage(); //reset the whole page blank after save data
             }
             catch (Exception ex)
@@ -193,13 +223,16 @@
         }
         private void ResetPage()
         {
+            if (SelectedType() == 1)
+                DryLatexTypePicker.SelectedIndex = -1;   // after ยางแผ่น, pick the kind again: the old one is easy to miss
             LatexType.SelectedIndex = 0;
             NameInput.Text = null;
             WeightInput.Text = null;
             BucketInput.Text = null;
             DeductInput.Text = null;
             PriceInput.Text = null;
-            FillPrice();   // the kind stays picked, so the next bill starts with its price
+            Dividened.SelectedIndex = 0;   // the next customer must not get this one's split
+            FillPrice();   // a ขี้ยาง kind stays picked, so the next bill starts with its price
 
         }
     }

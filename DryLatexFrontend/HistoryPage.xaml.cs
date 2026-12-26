@@ -15,8 +15,6 @@ public partial class HistoryPage : ContentPage
     public HistoryPage()
     {
         InitializeComponent();
-        FromDate.MaximumDate = DateTime.Today;
-        ToDate.MaximumDate = DateTime.Today;
         SetDays(DateTime.Today, DateTime.Today, range: false);
     }
 
@@ -68,6 +66,8 @@ public partial class HistoryPage : ContentPage
         try
         {
             RangeCheck.IsChecked = range;
+            FromDate.MaximumDate = DateTime.Today;   // every time: the app can stay open past midnight
+            ToDate.MaximumDate = DateTime.Today;
             FromDate.Date = from;
             ToDate.Date = to;
             ShowRangeMode(range);

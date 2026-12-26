@@ -356,7 +356,7 @@ namespace DryLatexBackend.Controllers
             }
 
 
-            return Ok(request.Type);
+            return Ok(total); // the app shows it after printing
             //return Ok("ปริ้นสำเร็จ");
 
         }

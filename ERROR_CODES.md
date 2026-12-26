@@ -54,7 +54,7 @@ So nobody has to press anything, the app re-checks server and printer problems e
 
 | Code | Meaning | Basic troubleshooting | Contact creator |
 |---|---|---|---|
-| NET-01 | The phone can't reach the server at all | Phone on the shop WiFi (not mobile data) · server computer on (the server service starts by itself about 3 min after Windows starts) · if still failing, restart the server computer and wait 3 min | If it keeps happening: the server computer's IP may have changed (app expects `192.168.1.181`, set in `DryLatexFrontend/Api.cs`). Give that PC a fixed IP in the router |
+| NET-01 | The phone can't reach the server at all | Phone on the shop WiFi (not mobile data) · server computer on (the server service starts by itself about 3 min after Windows starts) · if still failing, restart the server computer and wait 3 min · if it happened while printing, wait 1 min, then **check the bill list before pressing print again** (the bill may still get printed and saved) | If it keeps happening: the server computer's IP may have changed (app expects `192.168.1.181`, set in `DryLatexFrontend/Api.cs`). Give that PC a fixed IP in the router |
 | NET-02 | The server didn't answer in time (20s, or 70s for printing) | **Check the bill list before pressing print again**, the bill may already be saved/printed · check WiFi signal · restart the server computer if frequent | If frequent |
 | NET-03 | The server answered with something the app doesn't understand | Try once more | **Yes**. Usually the app and server are different versions, or another program is using port 5205 |
 
@@ -91,7 +91,7 @@ When printing fails:
 
 | Code | Meaning | Basic troubleshooting | Contact creator |
 |---|---|---|---|
-| DB-01 | The server can't connect to MySQL (MySQL error 1042) | Server computer on · restart it and wait 3 min · retry | If it continues after a restart: the MySQL service isn't starting |
+| DB-01 | The server can't connect to MySQL (MySQL error 1042). When printing, the app asks first whether to print at the last price it knows | Server computer on · restart it and wait 3 min · retry · if printed anyway, write the bill down (it will show DB-05) | If it continues after a restart: the MySQL service isn't starting |
 | DB-02 | MySQL refused the login or the database name is wrong (1044/1045/1049) | — | **Yes**. Check `appsettings.Local.json` → `ConnectionStrings:LatexDb` matches the MySQL user/password |
 | DB-03 | Any other database error | Try once | **Yes**. Details are in the log file |
 | DB-04 | The bill doesn't exist any more (deleted from another phone) | Go back to the bill list so it reloads | No |
