@@ -15,6 +15,7 @@ namespace DryLatexApp
         public string Message { get; set; } = "";
         public string[] Steps { get; set; } = Array.Empty<string>();
         public string? Note { get; set; }
+        public string? Detail { get; set; }   // technical, for the creator: only in the "บันทึกปัญหา" tab, not in the box
         public bool ContactCreator { get; set; }
 
         public AppError() { }
@@ -46,34 +47,33 @@ namespace DryLatexApp
             "ติดต่อเซิร์ฟเวอร์ไม่ได้",
             new[]
             {
-                "ตรวจดูว่ามือถือ/แท็บเล็ตต่อ WiFi ของร้านอยู่ (ไม่ใช่เน็ตมือถือ)",
-                "ตรวจดูว่าคอมพิวเตอร์เซิร์ฟเวอร์เปิดอยู่ (โปรแกรมเซิร์ฟเวอร์จะเปิดเองหลังเปิดเครื่องประมาณ 3 นาที)",
-                "ถ้ายังไม่หาย ให้รีสตาร์ทคอมพิวเตอร์เซิร์ฟเวอร์ รอ 3 นาที แล้วลองอีกครั้ง",
-                "ถ้าเพิ่งกดปริ้น ให้รอ 1 นาที แล้วเปิดหน้ารายการบิลใหม่ ดูก่อนกดซ้ำว่าบิลนี้ถูกบันทึกไปแล้วหรือยัง (กันบิลซ้ำ)",
+                "เช็กว่าต่อ WiFi ของร้านอยู่",
+                "ถ้าเพิ่งปริ้นบิลใหม่ รอ 1 นาที แล้วดูแท็บ 'ประวัติบิล' ถ้ามีบิลนี้แล้ว ห้ามปริ้นซ้ำ",
+                "ถ้ายังไม่หาย เปิดหรือรีสตาร์ทคอมเซิร์ฟเวอร์ แล้วรอ 3 นาที",
             }, false);
 
         public static AppError ServerTimeout => new("NET-02",
             "เซิร์ฟเวอร์ตอบช้าเกินไป",
             new[]
             {
-                "ก่อนกดซ้ำ ให้ดูในหน้ารายการบิลว่าบิลนี้ถูกบันทึกไปแล้วหรือยัง (กันบิลซ้ำ)",
-                "ตรวจดูสัญญาณ WiFi",
-                "ถ้าเกิดบ่อย ให้รีสตาร์ทคอมพิวเตอร์เซิร์ฟเวอร์",
+                "ถ้าเพิ่งปริ้นบิลใหม่ ดูแท็บ 'ประวัติบิล' ถ้ามีบิลนี้แล้ว ห้ามปริ้นซ้ำ",
+                "เช็กสัญญาณ WiFi",
+                "ถ้าเกิดบ่อย รีสตาร์ทคอมเซิร์ฟเวอร์",
             }, false);
 
         public static AppError BadResponse(string detail) => new("NET-03",
-            "เซิร์ฟเวอร์ตอบกลับมาในรูปแบบที่แอปไม่เข้าใจ",
+            "แอปอ่านคำตอบของเซิร์ฟเวอร์ไม่ได้",
             new[] { "ลองอีกครั้ง 1 ครั้ง" }, true)
         {
-            Note = "รายละเอียดสำหรับผู้พัฒนา: " + detail,
+            Detail = "สำหรับผู้พัฒนา: " + detail,
         };
 
         // ---------- APP: inside the app ----------
         public static AppError Unexpected(Exception ex) => new("APP-01",
-            "แอปเกิดข้อผิดพลาดที่ไม่คาดคิด",
+            "แอปผิดพลาด",
             new[] { "ปิดแอปแล้วเปิดใหม่ แล้วลองอีกครั้ง" }, true)
         {
-            Note = $"รายละเอียดสำหรับผู้พัฒนา: {ex.GetType().Name}: {ex.Message}",
+            Detail = $"สำหรับผู้พัฒนา: {ex.GetType().Name}: {ex.Message}",
         };
 
         // ---------- INP: wrong input (same codes and text as the server) ----------
@@ -105,6 +105,10 @@ namespace DryLatexApp
             "ช่วงวันที่ไม่ถูกต้อง",
             new[] { "วันเริ่มต้องไม่เกินวันสุดท้าย", "เลือกช่วงไม่เกิน 1 ปี" }, false);
 
+        // the line staff read out or send to the creator
+        public static string ReportLine(string code, bool contactCreator, DateTime time)
+            => (contactCreator ? "แจ้งผู้พัฒนา: " : "ถ้าไม่หาย แจ้งผู้พัฒนา: ") + $"{code}  {time:dd/MM HH:mm}";
+
         // which code an exception from a server call means
         public static AppError FromException(Exception ex)
         {
@@ -130,7 +134,7 @@ namespace DryLatexApp
         }
     }
 
-    // the text box the user sees for every problem: what happened, how to fix it, and when to call the creator
+    // the box the user sees for every problem: what happened (title), what to do, and the line to send to the creator
     public static class ErrorDialog
     {
         public static Task ShowAsync(Page page, Exception ex) => ShowAsync(page, AppErrors.FromException(ex));
@@ -144,28 +148,19 @@ namespace DryLatexApp
             if (!isInputError)
                 ErrorLogBook.Add(error);
 
-            var text = new StringBuilder(error.Message);
+            var text = new StringBuilder();
             if (!string.IsNullOrWhiteSpace(error.Note))
-                text.Append("\n\n").Append(error.Note);
+                text.Append(error.Note).Append("\n\n");
 
-            if (steps.Length > 0)
-            {
-                text.Append(isInputError ? "\n\nวิธีแก้:" : "\n\nวิธีแก้เบื้องต้น:");
-                for (int i = 0; i < steps.Length; i++)
-                    text.Append($"\n{i + 1}. {steps[i]}");
-            }
+            for (int i = 0; i < steps.Length; i++)
+                text.Append(steps.Length > 1 ? $"{i + 1}. " : "").Append(steps[i]).Append('\n');
 
-            if (error.ContactCreator)
-                text.Append($"\n\nปัญหานี้แก้เองไม่ได้ กรุณาติดต่อผู้พัฒนา (contact creator) แจ้งรหัส {error.Code}");
-            else if (!isInputError)
-                text.Append($"\n\nถ้าทำตามแล้วยังไม่หาย กรุณาติดต่อผู้พัฒนา (contact creator) แจ้งรหัส {error.Code}");
-
-            text.Append($"\n\nรหัส {error.Code}  เวลา {DateTime.Now:dd/MM/yyyy HH:mm:ss}");
-
-            string title = isInputError ? $"ข้อมูลไม่ถูกต้อง [{error.Code}]" : $"เกิดข้อผิดพลาด [{error.Code}]";
+            text.Append('\n').Append(isInputError
+                ? $"รหัส {error.Code}"
+                : AppErrors.ReportLine(error.Code, error.ContactCreator, DateTime.Now));
             try
             {
-                await page.DisplayAlertAsync(title, text.ToString(), "ตกลง");
+                await page.DisplayAlertAsync(error.Message, text.ToString(), "ตกลง");
             }
             catch (Exception ex)
             {

@@ -1,7 +1,15 @@
 # Error codes
 
-Every problem shows a message box on the phone with a **code**, what happened, basic steps to fix it, and the time.
-If the box says **"ปัญหานี้แก้เองไม่ได้ กรุณาติดต่อผู้พัฒนา (contact creator)"**, staff can't fix it themselves: send the creator the code and time.
+Every problem shows a short box: what happened (the title), whether the bill was saved, up to 3 steps, and one last line for the creator:
+
+> **เครื่องปริ้นไม่รับงาน**
+> บิลนี้ยังไม่ถูกบันทึก
+> 1. ปิดเครื่องปริ้น 10 วินาที แล้วเปิดใหม่
+> 2. รอ 30 วินาที แล้วลองอีกครั้ง
+>
+> ถ้าไม่หาย แจ้งผู้พัฒนา: PRN-04  26/12 12:51
+
+Staff only have to pass on that last line. If it starts with **"แจ้งผู้พัฒนา"** (without "ถ้าไม่หาย"), they can't fix it themselves.
 
 ## How to read a code
 
@@ -24,7 +32,8 @@ To add a new code, add it to the right list in one of those files and add a row 
 
 Every error the **server** sees (PRN, DB, INP, SRV) is written to
 `logs/errors-YYYY-MM-DD.log` next to `DryLatexBackend.dll` (on the shop PC, where `install-service.bat` puts the server:
-`C:\DryLatexServer\logs`): time, code, which request, and the full technical detail.
+`C:\DryLatexServer\logs`): one line with the time, code, which request and the reason.
+For problems the creator has to look into (SRV, DB-02, DB-03, DB-05) the place in our code follows below that line.
 If the server won't start at all, Windows also records why in Event Viewer > Windows Logs > Application.
 When staff report a code + time, open that day's file and search for the code.
 
@@ -39,7 +48,7 @@ every connection attempt, how many bytes the printer confirmed, and how long eac
 
 | In the log | Means |
 |---|---|
-| `ConnectionRefused` | printer is on, but still occupied by another connection |
+| `ConnectionRefused` | printer is on, but still occupied by another connection, or still starting up |
 | `timed out` / `HostUnreachable` when connecting | printer off, not on the WiFi, or its IP changed |
 | `ConnectionReset` | the printer hung up |
 | `PRN-02 timed out, 16384 of 37035 bytes confirmed` | the printer stopped taking data: no paper, cover open or WiFi gone |
@@ -50,7 +59,7 @@ every connection attempt, how many bytes the printer confirmed, and how long eac
 `printed` means the printer has received the whole receipt. It can't see whether paper really came out.
 
 `NET-` and `APP-` errors happen on the phone before anything reaches the server, so they are **not** in that file.
-The message box shows the time; for `APP-`/`NET-03` it also shows a short technical detail line for the creator.
+For `APP-01`/`NET-03` the technical detail is in the บันทึกปัญหา tab (line "สำหรับผู้พัฒนา"): ask staff for a photo of that tab.
 
 ### The บันทึกปัญหา tab on the tablet
 
@@ -62,7 +71,7 @@ Problems leave the list by themselves once the app sees they are gone, and the r
 | Codes | Cleared when |
 |---|---|
 | `NET-01`, `NET-02`, `DB-01`, `DB-02`, `SRV-03` | any call to the server works again |
-| `PRN-01`, `PRN-02`, `PRN-03` | a bill prints, or the server reports the printer online |
+| `PRN-01` to `PRN-04` | a bill prints, or the server reports the printer online |
 | `DB-04` | the bill list is loaded again |
 | everything else (`NET-03`, `DB-03`, `DB-05`, `SRV-01`, `APP-01`) | only by pressing **ล้างบันทึก**, because a person has to look at it |
 
@@ -75,8 +84,8 @@ So nobody has to press anything, the app re-checks server and printer problems e
 
 | Code | Meaning | Basic troubleshooting | Contact creator |
 |---|---|---|---|
-| NET-01 | The phone can't reach the server at all | Phone on the shop WiFi (not mobile data) · server computer on (the server service starts by itself about 3 min after Windows starts) · if still failing, restart the server computer and wait 3 min · if it happened while printing, wait 1 min, then **check the bill list before pressing print again** (the bill may still get printed and saved) | If it keeps happening: the server computer's IP may have changed (app expects `192.168.1.181`, set in `DryLatexFrontend/Api.cs`). Give that PC a fixed IP in the router |
-| NET-02 | The server didn't answer in time (20s, or 70s for printing) | **Check the bill list before pressing print again**, the bill may already be saved/printed · check WiFi signal · restart the server computer if frequent | If frequent |
+| NET-01 | The phone can't reach the server at all | Phone on the shop WiFi (not mobile data) · server computer on (the server service starts by itself about 3 min after Windows starts) · if still failing, restart the server computer and wait 3 min · if it happened while printing, wait 1 min, then **check the ประวัติบิล tab before pressing print again** (the bill may still get printed and saved) | If it keeps happening: the server computer's IP may have changed (app expects `192.168.1.181`, set in `DryLatexFrontend/Api.cs`). Give that PC a fixed IP in the router |
+| NET-02 | The server didn't answer in time (20s, or 70s for printing) | **Check the ประวัติบิล tab before pressing print again**, the bill may already be saved/printed · check WiFi signal · restart the server computer if frequent | If frequent |
 | NET-03 | The server answered with something the app doesn't understand | Try once more | **Yes**. Usually the app and server are different versions, or another program is using port 5205 |
 
 ## INP: wrong input
@@ -100,9 +109,10 @@ Numbers must be digits with at most one `.`. A comma is rejected, so `12,5` is n
 
 | Code | Meaning | Basic troubleshooting | Contact creator |
 |---|---|---|---|
-| PRN-01 | Couldn't connect to the printer (tried 4 times) | Printer on · printer connected to shop WiFi · turn printer off 10s, on, wait 30s, retry. Check `http://192.168.1.181:5205/api/Print/printer-status` in a browser | If still offline: the printer's IP may have changed (server expects `192.168.1.250`, set in `appsettings.json` → `Printer:Host`). Give the printer a fixed IP |
+| PRN-01 | The printer doesn't answer at all: off, or not on the WiFi (tried 4 times) | Printer on · printer connected to shop WiFi · turn printer off 10s, on, wait 30s, retry. Check `http://192.168.1.181:5205/api/Print/printer-status` in a browser | If still offline: the printer's IP may have changed (server expects `192.168.1.250`, set in `appsettings.json` → `Printer:Host`). Give the printer a fixed IP |
 | PRN-02 | Connection dropped in the middle of printing, or the printer took no data for 15s | Paper not empty · cover closed · throw away every receipt from this try, complete or not · retry | If frequent |
 | PRN-03 | Waited 20s for the previous print job to finish | Wait for the printer to finish · if it's stuck, check paper/cover and power-cycle it · retry | If frequent |
+| PRN-04 | The printer answers but refuses the job (tried 4 times). Older versions showed this as "No connection could be made because the target machine actively refused it" | Turn printer off 10s, on, wait 30s, retry | If it stays after a restart: another computer or program is holding the printer, or another device now has its IP `192.168.1.250`. Update the tablets together with the server: an older app keeps PRN-04 in บันทึกปัญหา until **ล้างบันทึก** is pressed |
 
 When printing fails:
 - **New bill (ปริ้น button):** nothing is saved yet, so it's safe to press print again.
@@ -123,13 +133,13 @@ Make the same change in the project's `appsettings.json` too: the next `install-
 | DB-02 | MySQL refused the login or the database name is wrong (1044/1045/1049) | — | **Yes**. Check `appsettings.Local.json` → `ConnectionStrings:LatexDb` matches the MySQL user/password |
 | DB-03 | Any other database error | Try once | **Yes**. Details are in the log file |
 | DB-04 | The bill doesn't exist any more (deleted from another phone) | Go back to the bill list so it reloads | No |
-| DB-05 | **The receipt was printed but the bill was NOT saved** (any failure after printing) | **Do not print again.** Write the bill down (name, weight, price) · check the server computer | **Yes**. The log line has the full bill details (`detail:`) so it can be re-entered |
+| DB-05 | **The receipt was printed but the bill was NOT saved** (any failure after printing) | **Do not print again.** Write the bill down (name, weight, price) · check the server computer | **Yes**. The log line has the full bill details so it can be re-entered |
 
 ## SRV: server program
 
 | Code | Meaning | Contact creator |
 |---|---|---|
-| SRV-01 | Unexpected error inside the server | **Yes**. Full stack trace is in the log file |
+| SRV-01 | Unexpected error inside the server | **Yes**. The log file shows the reason and where in our code |
 | SRV-02 | Server can't start: `appsettings.Local.json` (database connection) is missing. Phones will show NET-01 | **Yes**. Copy `appsettings.Local.example.json` to `appsettings.Local.json` next to `DryLatexBackend.dll` and fill in the password |
 | SRV-03 | The database is missing a column or table this version needs (MySQL error 1054 / 1146): `drylatexsum.DryLatexType` or the `dailyprice` table. The server adds them by itself on start; this means that failed (often: the database user isn't allowed to ALTER / CREATE tables) | **Yes**. Check the log for the startup SRV-03 line, then run `Database/001-add-dry-latex-type.sql` and `Database/002-add-daily-price.sql` (in `DryLatexBackend/DryLatexBackend`) in MySQL and restart the server computer (or the `DryLatexServer` service) |
 
@@ -137,4 +147,4 @@ Make the same change in the project's `appsettings.json` too: the next `install-
 
 | Code | Meaning | Contact creator |
 |---|---|---|
-| APP-01 | Unexpected error inside the app (the box shows the error type and message) | **Yes**. Close and reopen the app first |
+| APP-01 | Unexpected error inside the app (the บันทึกปัญหา tab shows the error type and message) | **Yes**. Close and reopen the app first |

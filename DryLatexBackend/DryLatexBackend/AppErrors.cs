@@ -16,61 +16,67 @@ namespace DryLatexBackend
     {
         // ---------- PRN: printer ----------
         public static readonly ErrorInfo PrinterOffline = new("PRN-01", 503,
-            "เชื่อมต่อเครื่องปริ้นไม่ได้",
+            "หาเครื่องปริ้นไม่เจอ",
             new[]
             {
-                "ตรวจดูว่าเครื่องปริ้นเปิดอยู่",
-                "ตรวจดูว่าเครื่องปริ้นต่อ WiFi ของร้านอยู่",
-                "ปิดเครื่องปริ้น รอ 10 วินาที แล้วเปิดใหม่ รออีก 30 วินาทีแล้วลองอีกครั้ง",
+                "เช็กว่าเครื่องปริ้นเปิดอยู่ และต่อ WiFi ของร้าน",
+                "ปิดเครื่องปริ้น 10 วินาที แล้วเปิดใหม่",
+                "รอ 30 วินาที แล้วลองอีกครั้ง",
             }, false);
 
         public static readonly ErrorInfo PrinterDropped = new("PRN-02", 503,
-            "การเชื่อมต่อเครื่องปริ้นหลุดระหว่างพิมพ์",
+            "เครื่องปริ้นหยุดกลางคัน",
             new[]
             {
-                "ตรวจดูว่ากระดาษไม่หมด และปิดฝาเครื่องปริ้นสนิท",
-                "ทิ้งใบเสร็จที่ออกมาจากครั้งนี้ทั้งหมด ไม่ว่าครบหรือไม่ครบ",
-                "ลองปริ้นอีกครั้ง",
+                "เช็กกระดาษ และปิดฝาให้สนิท",
+                "ทิ้งใบเสร็จของบิลนี้ทุกใบที่ออกมา แม้จะดูครบ",
+                "ปริ้นใหม่อีกครั้ง",
             }, false);
 
         public static readonly ErrorInfo PrinterBusy = new("PRN-03", 503,
-            "เครื่องปริ้นกำลังพิมพ์งานอื่นอยู่นานเกินไป",
+            "เครื่องปริ้นยังพิมพ์บิลอื่นอยู่",
             new[]
             {
-                "รอให้เครื่องปริ้นพิมพ์งานก่อนหน้าให้เสร็จ",
-                "ถ้าเครื่องปริ้นไม่ขยับเลย ให้ตรวจกระดาษและฝาเครื่อง แล้วปิด-เปิดเครื่องปริ้น",
-                "ลองปริ้นอีกครั้ง",
+                "รอบิลก่อนหน้าออกให้เสร็จ แล้วลองอีกครั้ง",
+                "ถ้าเครื่องนิ่ง เช็กกระดาษ แล้วปิด-เปิดเครื่องปริ้น",
+            }, false);
+
+        // the printer answers but takes no job: another connection still holds it, or it is still starting up
+        public static readonly ErrorInfo PrinterRefused = new("PRN-04", 503,
+            "เครื่องปริ้นไม่รับงาน",
+            new[]
+            {
+                "ปิดเครื่องปริ้น 10 วินาที แล้วเปิดใหม่",
+                "รอ 30 วินาที แล้วลองอีกครั้ง",
             }, false);
 
         // ---------- DB: database ----------
         public static readonly ErrorInfo DatabaseOffline = new("DB-01", 503,
-            "เชื่อมต่อฐานข้อมูลไม่ได้",
+            "ต่อฐานข้อมูลไม่ได้",
             new[]
             {
-                "ตรวจดูว่าคอมพิวเตอร์เซิร์ฟเวอร์เปิดอยู่",
-                "รีสตาร์ทคอมพิวเตอร์เซิร์ฟเวอร์ รอ 3 นาทีให้โปรแกรมเซิร์ฟเวอร์เปิดเอง",
+                "รีสตาร์ทคอมเซิร์ฟเวอร์ แล้วรอ 3 นาที",
                 "ลองอีกครั้ง",
             }, false);
 
         public static readonly ErrorInfo DatabaseLogin = new("DB-02", 500,
-            "เซิร์ฟเวอร์เข้าฐานข้อมูลไม่ได้ (รหัสผ่านหรือการตั้งค่าไม่ถูกต้อง)",
+            "เซิร์ฟเวอร์เข้าฐานข้อมูลไม่ได้",
             Array.Empty<string>(), true);
 
         public static readonly ErrorInfo DatabaseQuery = new("DB-03", 500,
-            "ฐานข้อมูลทำงานผิดพลาด",
+            "ฐานข้อมูลผิดพลาด",
             new[] { "ลองอีกครั้ง 1 ครั้ง" }, true);
 
         public static readonly ErrorInfo BillNotFound = new("DB-04", 404,
-            "ไม่พบบิลนี้ อาจถูกลบไปแล้ว",
-            new[] { "กลับไปหน้ารายการบิลเพื่อโหลดรายการใหม่" }, false);
+            "ไม่พบบิลนี้ อาจถูกลบแล้ว",
+            new[] { "กดย้อนกลับ แล้วดูรายการบิลอีกครั้ง" }, false);
 
         public static readonly ErrorInfo PrintedButNotSaved = new("DB-05", 500,
-            "ปริ้นใบเสร็จแล้ว แต่บันทึกบิลลงฐานข้อมูลไม่สำเร็จ",
+            "ปริ้นแล้ว แต่บิลไม่ถูกบันทึก",
             new[]
             {
-                "อย่ากดปริ้นซ้ำ ใบเสร็จออกไปแล้ว",
-                "จดรายละเอียดบิลนี้ไว้ (ชื่อ น้ำหนัก ราคา) เพื่อลงบันทึกทีหลัง",
-                "ตรวจดูว่าคอมพิวเตอร์เซิร์ฟเวอร์ทำงานปกติ",
+                "ห้ามกดปริ้นซ้ำ",
+                "จดชื่อ น้ำหนัก ราคา ของบิลนี้ไว้",
             }, true);
 
         // ---------- INP: wrong input ----------
@@ -112,13 +118,13 @@ namespace DryLatexBackend
 
         // ---------- SRV: server program ----------
         public static readonly ErrorInfo Unexpected = new("SRV-01", 500,
-            "เซิร์ฟเวอร์เกิดข้อผิดพลาดที่ไม่คาดคิด",
+            "เซิร์ฟเวอร์ผิดพลาด",
             new[] { "ลองอีกครั้ง 1 ครั้ง" }, true);
 
         // the database is missing a column this version needs (e.g. DryLatexType)
         public static readonly ErrorInfo SchemaOutdated = new("SRV-03", 500,
-            "ฐานข้อมูลยังไม่ได้อัปเดตให้ตรงกับโปรแกรมเวอร์ชันนี้",
-            new[] { "รีสตาร์ทคอมพิวเตอร์เซิร์ฟเวอร์ แล้วรอ 3 นาที (เซิร์ฟเวอร์จะพยายามอัปเดตฐานข้อมูลเองตอนเปิด)" }, true);
+            "ฐานข้อมูลยังไม่ได้อัปเดต",
+            new[] { "รีสตาร์ทคอมเซิร์ฟเวอร์ แล้วรอ 3 นาที" }, true);
 
         // only written to the console and log file: the server can't start, so the phone sees NET-01
         public static readonly ErrorInfo ConfigMissing = new("SRV-02", 500,
@@ -166,11 +172,9 @@ namespace DryLatexBackend
             try
             {
                 var text = new StringBuilder();
-                text.AppendLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {code}  {where}");
-                if (!string.IsNullOrEmpty(detail))
-                    text.AppendLine("    detail: " + detail);
+                text.AppendLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {code}  {where}  {detail}");
                 if (ex != null)
-                    text.AppendLine("    " + ex.ToString().Replace("\n", "\n    "));
+                    text.AppendLine("    " + Short(ex).Replace("\n", "\n    "));
 
                 Append("errors", text.ToString());
                 Console.WriteLine($"[{code}] {where} {detail} {ex?.Message}");
@@ -179,6 +183,22 @@ namespace DryLatexBackend
             {
                 // logging must never break the request
             }
+        }
+
+        // the messages, where each one was thrown, and the lines of our own code: the rest is .NET's own and only makes it long
+        private static string Short(Exception ex)
+        {
+            var keep = new List<string>();
+            bool top = true;
+            foreach (string line in ex.ToString().Split('\n'))
+            {
+                bool call = line.StartsWith("   at ");
+                if (line.StartsWith("--- End of stack trace") || (call && !top && !line.Contains("DryLatexBackend")))
+                    continue;
+                keep.Add(line);
+                top = !call;
+            }
+            return string.Join("\n", keep);
         }
 
         // logs/printer-yyyy-MM-dd.log: every print job, also the ones that work
@@ -260,7 +280,9 @@ namespace DryLatexBackend
                         break;
                 }
 
-                ErrorLog.Write(error.Code, $"{context.Request.Method} {context.Request.Path}", detail, ex);
+                // one line for what staff can fix; where in the code only for what the creator has to look into
+                ErrorLog.Write(error.Code, $"{context.Request.Method} {context.Request.Path}", detail ?? ex.GetBaseException().Message,
+                    error.ContactCreator ? ex : null);
 
                 if (context.Response.HasStarted)
                     throw;

@@ -140,11 +140,13 @@ namespace DryLatexBackend
         private async Task<TcpClient> ConnectAsync(PrinterOptions o, int id)
         {
             Exception? last = null;
+            ErrorInfo error = Errors.PrinterOffline;
 
             // the printer can refuse us for a moment right after the previous job, or while its wifi wakes up
             for (int attempt = 1; attempt <= o.ConnectAttempts; attempt++)
             {
                 var client = new TcpClient { NoDelay = true };
+                bool answered = false;
                 try
                 {
                     // without a send buffer a write only finishes when the printer has received it;
@@ -154,6 +156,7 @@ namespace DryLatexBackend
 
                     using var cts = new CancellationTokenSource(o.ConnectTimeoutMs);
                     await client.ConnectAsync(o.Host, o.Port, cts.Token);
+                    answered = true;
                     // a printer that is still occupied can accept and then drop us: find out while retrying can't print twice
                     // after a cut-off job, first fill up the strip it stopped in, or this receipt starts as garbage
                     await client.GetStream().WriteAsync(_cutOff ? EmptyStrip.Concat(Reset).ToArray() : Reset, cts.Token);
@@ -164,6 +167,8 @@ namespace DryLatexBackend
                 {
                     client.Client.Close(0);
                     last = ex;
+                    error = answered || ex is SocketException { SocketErrorCode: SocketError.ConnectionRefused }
+                        ? Errors.PrinterRefused : Errors.PrinterOffline;
                     ErrorLog.Printer($"#{id} connect {o.Host}:{o.Port} attempt {attempt}/{o.ConnectAttempts} failed: {Reason(ex)}");
 
                     if (attempt < o.ConnectAttempts)
@@ -171,8 +176,8 @@ namespace DryLatexBackend
                 }
             }
 
-            ErrorLog.Printer($"#{id} PRN-01  could not connect, nothing printed");
-            throw new AppException(Errors.PrinterOffline, last, $"job #{id}, printer {o.Host}:{o.Port}, {o.ConnectAttempts} attempts");
+            ErrorLog.Printer($"#{id} {error.Code}  could not connect, nothing printed");
+            throw new AppException(error, last, $"job #{id}, printer {o.Host}:{o.Port}, {o.ConnectAttempts} attempts, last: {(last == null ? "" : Reason(last))}");
         }
 
         // Says "done" and waits for the printer to close its side, so the next connection isn't refused.

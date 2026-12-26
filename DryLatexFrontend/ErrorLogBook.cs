@@ -30,9 +30,7 @@ namespace DryLatexApp
         public bool HasNote => !string.IsNullOrWhiteSpace(Note);
         public bool HasFix => Steps.Length > 0;
 
-        public string ContactText => ContactCreator
-            ? $"แก้เองไม่ได้ ต้องให้ผู้พัฒนาแก้ แจ้งรหัส {Code}"
-            : $"ทำตามแล้วยังไม่หาย ติดต่อผู้พัฒนา แจ้งรหัส {Code}";
+        public string ContactText => AppErrors.ReportLine(Code, ContactCreator, Time);
 
         public Color ContactColor => ContactCreator ? Colors.Red : Colors.Gray;
     }
@@ -51,7 +49,7 @@ namespace DryLatexApp
         // gone once the server and its database answer again
         private static readonly string[] ServerProblems = { "NET-01", "NET-02", "DB-01", "DB-02", "SRV-03" };
         // gone once the printer answers again
-        private static readonly string[] PrinterProblems = { "PRN-01", "PRN-02", "PRN-03" };
+        private static readonly string[] PrinterProblems = { "PRN-01", "PRN-02", "PRN-03", "PRN-04" };
 
         // a problem was added, went away by itself, or the log was cleared. Can fire off the main thread.
         public static event Action? Changed;
@@ -116,11 +114,12 @@ namespace DryLatexApp
                     LogEntry? last = entries.FirstOrDefault();
                     // e.g. the server is off and every tab says NET-01: one line "เกิด 5 ครั้ง" instead of five
                     if (last != null && last.Code == error.Code && last.Message == error.Message
+                        && (error.Detail == null || last.Note == error.Detail)   // this list is the only place the detail is kept
                         && DateTime.Now - last.Time < TimeSpan.FromMinutes(30))
                     {
                         last.Count++;
                         last.Time = DateTime.Now;
-                        last.Note = error.Note;
+                        last.Note = error.Note ?? error.Detail;
                     }
                     else
                     {
@@ -129,7 +128,7 @@ namespace DryLatexApp
                             Time = DateTime.Now,
                             Code = error.Code,
                             Message = error.Message,
-                            Note = error.Note,
+                            Note = error.Note ?? error.Detail,
                             Steps = error.Steps ?? Array.Empty<string>(),
                             ContactCreator = error.ContactCreator,
                         });

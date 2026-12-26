@@ -161,7 +161,7 @@ namespace DryLatexBackend.Controllers
             catch (AppException ex)
             {
                 // the edit is already saved, only the print failed
-                ex.Note = "บันทึกการแก้ไขแล้ว แก้ปัญหาเครื่องปริ้นแล้วกด 'บันทึกและปริ้น' อีกครั้งเพื่อปริ้นใหม่";
+                ex.Note = "บันทึกการแก้ไขแล้ว ปริ้นใหม่ด้วยปุ่ม 'บันทึกและปริ้น'";
                 throw;
             }
 
@@ -341,7 +341,7 @@ namespace DryLatexBackend.Controllers
             catch (AppException ex)
             {
                 // nothing saved yet, so the phone can safely try again
-                ex.Note = "บิลนี้ยังไม่ถูกบันทึก แก้ปัญหาแล้วกดปริ้นใหม่ได้เลย";
+                ex.Note = "บิลนี้ยังไม่ถูกบันทึก";
                 throw;
             }
             try
